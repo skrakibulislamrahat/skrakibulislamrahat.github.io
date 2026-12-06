@@ -1,24 +1,16 @@
 # Private desk
 
-Static, password-encrypted work ledger at /desk/, linked by the small ◈ beside
-the portfolio copyright. GitHub Pages hosts the interface. A separate **private**
-repository stores only vault.json, an encrypted ledger.
+Open /desk/ from the ◈ beside the portfolio copyright and enter the desk
+password. The ledger stays in the current browser profile on this device.
 
-## First connection
+## Bringing over earlier hours
 
-1. In the sk rakib account shown in the app, create shift-ledger-data, select
-   **Private**, and initialize it with a README.
-2. Create a fine-grained GitHub personal access token. Restrict it to that one
-   repository and grant repository **Contents: read and write**.
-3. Open the dashboard, paste the token, choose a password of at least 12
-   characters, and check **Create a new vault**. Save the password in a password
-   manager; there is no password reset.
-4. On another device, use the same repository and password with a token that
-   can access the repository. Leave the create-vault box unchecked.
-
-The app only accepts private repositories owned by that account. Keep the data
-repository private. The public portfolio repository must never contain a token,
-password, or work records. A public route or hidden button is not access control.
+Before recording a new shift, sign in to GitHub and download the original
+`vault.json` from the private shift-ledger-data repository. Choose **Import
+previous hours** on the empty workbench, or **Settings → Restore backup**.
+Select the file and enter its original password once. Confirm to replace the
+browser copy. The private repository is unchanged. New backups use the current
+desk password. Restore replaces the whole ledger, so back up first.
 
 ## Daily workflow
 
@@ -75,7 +67,7 @@ The spreadsheet's sharing permissions do not change.
 
 Once connected, the button sends all saved commission counts, daily sales,
 historical item rates, bonuses and actual commission payments. Hours, lab
-trips, company borrowing, daily notes, passwords and GitHub tokens are excluded.
+trips, company borrowing, daily notes, passwords and backup files are excluded.
 Hourly-only payments never enter the sheet's **Payments** tab. Commission
 payments covering several work months are split into one row per month.
 
@@ -112,8 +104,7 @@ company borrowing notebook. Drag it with a mouse, finger or stylus to place it
 anywhere in the viewport; its position is remembered on this browser and kept
 within reach after a resize. Tap to edit. Keyboard users can focus the note and
 move it with arrow keys (Shift for larger steps), or press Home to reset it.
-The note remains available across dashboard views. Only its position is stored
-locally; its amount and history remain in the encrypted vault.
+The note remains available across dashboard views. Its position is stored separately from the encrypted local ledger.
 
 Use **I paid for company** for cash lent or costs put on
 your own card. Use **They paid me back** for each full or partial repayment.
@@ -186,36 +177,23 @@ priority. The ambience module never accesses credentials or work records.
 - Old records without lab counts keep their original pay, including saved
   payment snapshots and older encrypted backups.
 
-## Storage and security
+## Storage and backups
 
-Web Crypto encrypts records with AES-256-GCM using a 12-byte random IV on every
-save. PBKDF2-SHA256 with 600,000 iterations derives a key from the password and
-a random 16-byte salt. Authenticated context separates connection credentials
-from ledger data. The token is kept in memory while unlocked and, if requested,
-stored encrypted in localStorage. No plaintext ledger is saved locally.
+The login checks a fixed password digest in the browser. This is a convenience
+lock. Anyone with the page code can test password guesses offline. Web Crypto
+encrypts the local ledger and exported backups with AES-256-GCM and a random IV
+per save. PBKDF2-SHA256 derives the key with a random salt and 600,000 iterations.
 
-Opening and saving require an internet connection. Every write first verifies
-that the repository is private, then sends the expected file SHA. A concurrent
-change fails instead of being overwritten: refresh and reapply the intended
-edit. On a network timeout a write may have reached GitHub; refresh to check.
-Saves are serialized. No offline queue or automatic merge is implemented.
+Clearing site data, using a private window or switching browsers can leave you
+without your hours. Keep regular encrypted backups. Work hours do not sync
+between devices. Optional Google Sheets sync sends only commission data.
+Use a single up-to-date copy for sheet sync to avoid replacing entries with
+an incomplete history.
 
-The desk stays unlocked while the page remains open; there is no idle timeout.
-The **Lock** button clears decrypted state, including the floating note. Closing
-or reloading the page requires unlocking again. Unsubmitted form edits are not
-saved. A saved running shift survives locking. Clear the browser's site data to
-remove a remembered connection.
-Tokens expire according to the expiry chosen in GitHub; reconnect with a renewed
-token using **Change connection**. Neither credentials nor financial records
-are included in public code, URLs, or commit messages.
-
-The static app has no third-party scripts or analytics. Its Content Security
-Policy allows the GitHub API, its own connection-script download and Google
-Apps Script form/frame requests for optional commission sync. Anyone controlling
-the public site code or an unlocked device can compromise the app; normal
-account and device security still matters. GitHub retains encrypted commit
-history. Deleting or restoring entries does not erase older encrypted versions.
-The app stops writes before the contents-API file-size limit is reached.
+Writes check the last saved value and use Web Locks where available to prevent
+concurrent tabs from overwriting changes. Use **Refresh** to load the latest
+browser copy. Locking or reloading requires the password again. Saved shifts
+survive a reload. Unsaved edits do not.
 
 ## Checks
 
@@ -226,8 +204,8 @@ Run with Node 22+:
 
 Tests cover bonus boundaries, time/break accounting, overnight shifts, rate
 snapshots, selection on reopening payments, CSV formula escaping, encryption
-round trips, wrong passwords, tampering, public-repository refusal, and
-optimistic-concurrency conflicts.
+round trips, wrong passwords, tampering, browser storage errors, and
+conflicting writes.
 Company notebook checks cover exact-cent balances, repayments, corrections,
 deletions, overpayments, old-vault compatibility, encrypted backup round trips,
 and independence from payroll totals and payment snapshots.
@@ -237,7 +215,3 @@ and paid-work validation. Sync checks cover private-data projection, month
 allocation, endpoint validation, acknowledged success, failures/timeouts, and
 idempotent spreadsheet row planning. Real spreadsheet sync additionally needs
 the one-time Google Apps Script deployment and a live connection test.
-
-Reference:
-[GitHub Contents API](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents)
-and [fine-grained tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).

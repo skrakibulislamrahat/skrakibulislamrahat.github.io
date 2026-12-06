@@ -1,92 +1,74 @@
 import {TYPES,LAB_TYPES,LAB_MINUTES,DEFAULT_RATES,money,uid,localDate,duration,emptyLedger,newDay,totals,sumDays,running,validateLedger,markPaid,reopenReport,reportText,reportCSV,COMPANY_METHODS,companyBalance,upsertCompanyEntry,deleteCompanyEntry,companyReportText,PAY_PARTS,paymentId,hasPayment,isFullyPaid,unpaidTotals,sumUnpaid,paymentAllocations,reportTotals,BONUS_POLICIES,bonus,dayBonusPolicy,defaultBonusPolicy,applyDatedBonusRules,applySheetBonusPolicies} from './core.mjs?v=13';
 import {sheetConfig,commissionPayload,syncCommissionSheet} from './sheet-sync.mjs?v=13';
-import {open,seal,wrap,newCipher} from './crypto.mjs';
-import {GitHubVault,OWNER} from './github.mjs?v=2';
+import {open,seal,newCipher} from './crypto.mjs';
+import {BrowserLedger,matchesPassword} from './local.mjs?v=14';
 
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>[...root.querySelectorAll(s)];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STORE='private-desk.connection.v1';
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzJE0-ueS0qzBEt283GG5uyu0uZ1xneUa6oROkp_oJmb3lkcUieeABcxvXZH_hcuJ2NjQ/exec';
 const SHEET_SETTINGS_URL='https://script.google.com/u/0/home/projects/1NIQCT_H5U4enb3QiW0b0M-tV-PyyxPrvVWkL2B2GAoUT2BPUwpb0AeXk/settings';
-let data=null,api=null,cipher=null,sha=null,busy=false,dirty=false,view='today',date=localDate(),selected=new Set(),displayedDay=null,editingDay=null,currentReport=null;
+let data=null,api=null,cipher=null,revision=null,busy=false,dirty=false,view='today',date=localDate(),selected=new Set(),displayedDay=null,editingDay=null,currentReport=null;
 let noticeTimer;
 
 function notice(message,error=false) {
   clearTimeout(noticeTimer);$('#notice-text').textContent=message;$('#notice').classList.toggle('error',error);$('#notice').hidden=false;
   if(!error) noticeTimer=setTimeout(()=>$('#notice').hidden=true,6500);
 }
-function setBusy(value,label='Saving to private GitHub…') {
+function setBusy(value,label='Saving in this browser…') {
   busy=value;document.body.classList.toggle('busy',value);
   for(const el of $$('button,input,textarea,select')) {
     if(value) {el.dataset.previousDisabled=String(el.disabled);el.disabled=true;}
     else if('previousDisabled' in el.dataset) {el.disabled=el.dataset.previousDisabled==='true';delete el.dataset.previousDisabled;}
   }
-  if($('#sync-status')) $('#sync-status').textContent=value?label:'Saved to private GitHub';
+  if($('#sync-status')) $('#sync-status').textContent=value?label:'Saved in this browser';
 }
-function storedConnection() {try{return localStorage.getItem(STORE);}catch{return null;}}
-function showGate(connection=false) {
-  $('#workspace').hidden=true;$('#gate').hidden=false;
-  const saved=storedConnection();
-  $('#unlock-form').hidden=connection||!saved;$('#connect-form').hidden=!connection&&!!saved;
-  if(connection||!saved) $('#password').focus();else $('#unlock-password').focus();
+function showGate() {
+  $('#workspace').hidden=true;$('#gate').hidden=false;$('#unlock-password').focus();
 }
 function lock() {
-  if(busy) return;
-  api?.clear();api=null;data=null;cipher=null;sha=null;selected.clear();dirty=false;editingDay=null;displayedDay=null;currentReport=null;
+  if(busy)return;
+  api=null;data=null;cipher=null;revision=null;selected.clear();dirty=false;editingDay=null;displayedDay=null;currentReport=null;
   $('#modal').close();$('#modal-content').replaceChildren();$('#main').replaceChildren();$('#company-note-layer').replaceChildren();$('#print-report').replaceChildren();
-  $('#unlock-form').reset();$('#connect-form').reset();$('#confirm-wrap').hidden=true;$('#confirm-password').required=false;
-  $('#token').value='';$('#password').value='';$('#unlock-password').value='';$('#notice').hidden=true;
+  $('#unlock-form').reset();$('#unlock-password').value='';$('#notice').hidden=true;
   document.title='Private desk';document.dispatchEvent(new Event('desk:lock'));showGate();
 }
 function showWorkspace() {
-  $('#gate').hidden=true;$('#workspace').hidden=false;$('#token').value='';$('#password').value='';$('#confirm-password').value='';$('#unlock-password').value='';
-  $('#connection-label').textContent=OWNER+'/'+api.repo;view='today';date=localDate();selected.clear();document.dispatchEvent(new Event('desk:unlock'));render();
+  $('#gate').hidden=true;$('#workspace').hidden=false;$('#unlock-password').value='';$('#notice').hidden=true;
+  $('#connection-label').textContent='Saved only in this browser';
+  view='today';date=localDate();selected.clear();document.dispatchEvent(new Event('desk:unlock'));render();
 }
-async function connect(form,saved=false) {
-  if(busy)return;const fields=new FormData(form);setBusy(true,'Opening your encrypted desk…');
-  let candidate;
+async function connect(form) {
+  if(busy)return;
+  const password=new FormData(form).get('password');
+  setBusy(true,'Opening your desk…');
   try {
-    const password=fields.get('password');
-    let repo,token,remember,create=false;
-    if(saved) {
-      const result=await open(JSON.parse(storedConnection()),password,'connection');
-      ({repo,token}=result.value);remember=true;
-    } else {
-      repo=String(fields.get('repo')).trim();token=String(fields.get('token')).trim();remember=fields.has('remember');create=fields.has('create');
-      if(create && (password.length<12||password!==fields.get('confirm'))) throw Error('Use at least 12 characters and make sure both passwords match.');
+    if(!await matchesPassword(password)) {
+      $('#unlock-password').value='';
+      notice('Incorrect password. Try again.',true);
+      return;
     }
-    candidate=new GitHubVault(repo,token);
-    const remote=await candidate.read();
-    let unlocked,nextSha;
-    if(remote) {
-      if(create) throw Error('This repository already has a vault. Uncheck “Create a new vault” and enter its existing password.');
-      unlocked=await open(remote.envelope,password);validateLedger(unlocked.value);nextSha=remote.sha;
-      if(applyDatedBonusRules(unlocked.value)) {
-        validateLedger(unlocked.value);
-        nextSha=await candidate.write(await seal(unlocked.value,unlocked.cipher),nextSha);
-      }
-    } else {
-      if(!create) throw Error('No vault exists in this repository yet. Check “Create a new vault” to start.');
-      unlocked={value:emptyLedger(),cipher:await newCipher(password)};
-      nextSha=await candidate.write(await seal(unlocked.value,unlocked.cipher),null);
+    const candidate=new BrowserLedger();
+    const saved=candidate.read();
+    const unlocked=saved?await open(saved.envelope,password):{value:emptyLedger(),cipher:await newCipher(password)};
+    validateLedger(unlocked.value);
+    let nextRevision=saved?.revision??null;
+    if(applyDatedBonusRules(unlocked.value)||!saved) {
+      validateLedger(unlocked.value);
+      nextRevision=await candidate.write(await seal(unlocked.value,unlocked.cipher),nextRevision);
     }
-    let remembered=true;
-    try {
-      if(remember) localStorage.setItem(STORE,JSON.stringify(await wrap({repo,token},password,'connection')));
-      else localStorage.removeItem(STORE);
-    } catch {remembered=false;}
-    api=candidate;data=unlocked.value;cipher=unlocked.cipher;sha=nextSha;
-    setBusy(false);showWorkspace();
-    if(!remembered) notice('Desk opened. Your browser could not remember the connection; keep your token to reconnect.',true);
-  } catch(error) {candidate?.clear();setBusy(false);notice(error.message,true);}
+    api=candidate;data=unlocked.value;cipher=unlocked.cipher;revision=nextRevision;
+    try {localStorage.removeItem('private-desk.connection.v1');} catch {}
+    showWorkspace();
+  } catch(error) {notice(error.message,true);}
+  finally {setBusy(false);if(!data)$('#unlock-password').focus();}
 }
-async function commit(change,{close=false,message='Saved to your private GitHub.'}={}) {
+async function commit(change,{close=false,message='Saved in this browser.'}={}) {
   if(busy||!data)return false;setBusy(true);
   try {
     const next=structuredClone(data);change(next);applyDatedBonusRules(next);validateLedger(next);
-    const nextSha=await api.write(await seal(next,cipher),sha);
-    data=next;sha=nextSha;dirty=false;
+    const nextRevision=await api.write(await seal(next,cipher),revision);
+    data=next;revision=nextRevision;dirty=false;
     if(close){$('#modal').close();editingDay=null;}
     setBusy(false);render();notice(message);return true;
   } catch(error){setBusy(false);$('#sync-status').textContent='Save not confirmed • refresh to check';notice(error.message,true);return false;}
@@ -94,15 +76,15 @@ async function commit(change,{close=false,message='Saved to your private GitHub.
 async function refresh() {
   if(busy||!data)return;
   if(dirty&&!confirm('Discard unsaved form changes and load the latest saved records?'))return;
-  setBusy(true,'Checking private GitHub…');
+  setBusy(true,'Reading this browser’s records…');
   try {
-    const remote=await api.read();if(!remote)throw Error('The vault is missing from GitHub. Current records remain open; download a backup.');
+    const remote=await api.read();if(!remote)throw Error('The browser copy is missing. Download a backup of the open records before locking.');
     // The salt is fixed for this vault. A different salt means it was replaced.
     if(remote.envelope.salt!==cipher.salt)throw Error('This vault was replaced or its password changed. Lock and unlock again.');
     const raw=await decryptCurrent(remote.envelope);
-    validateLedger(raw);let nextSha=remote.sha;
-    if(applyDatedBonusRules(raw)){validateLedger(raw);nextSha=await api.write(await seal(raw,cipher),remote.sha);}
-    data=raw;sha=nextSha;dirty=false;$('#modal').close();editingDay=null;
+    validateLedger(raw);let nextRevision=remote.revision;
+    if(applyDatedBonusRules(raw)){validateLedger(raw);nextRevision=await api.write(await seal(raw,cipher),remote.revision);}
+    data=raw;revision=nextRevision;dirty=false;$('#modal').close();editingDay=null;
     setBusy(false);render();notice('Latest records loaded.');
   } catch(e){setBusy(false);$('#sync-status').textContent='Could not refresh';notice(e.message,true);}
 }
@@ -112,7 +94,7 @@ async function decryptCurrent(envelope) {
   try {
     const value=await crypto.subtle.decrypt({name:'AES-GCM',iv:unbase64(envelope.iv),additionalData:new TextEncoder().encode('rahat-private-desk:ledger')},cipher.key,unbase64(envelope.ciphertext));
     return JSON.parse(new TextDecoder().decode(value));
-  } catch {throw Error('Could not decrypt the current GitHub file. Lock and reopen to check it.');}
+  } catch {throw Error('Could not decrypt the saved records. Lock and reopen to check it.');}
 }
 function abandon() {return !dirty || confirm('Discard your unsaved form changes?');}
 function go(next) {if(busy||!abandon())return;dirty=false;view=next;render();$('#main').focus();}
@@ -150,7 +132,9 @@ function render() {
   for(const b of $$('[data-view]')) {if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
   selected=new Set([...selected].filter(id=>data.days.some(d=>d.id===id&&!isFullyPaid(d)&&!running(d))));
   const renderers={today:renderToday,unpaid:renderUnpaid,history:renderHistory,settings:renderSettings};
-  $('#main').innerHTML=renderers[view]();$('#company-note-layer').innerHTML=renderCompanyNote();document.title='Private desk';document.dispatchEvent(new CustomEvent('desk:render',{detail:{view}}));
+  const importHelp=view==='today'&&!data.days.length&&!data.reports.length?
+    '<section class="panel"><h2>Have previous hours?</h2><p class="muted">Before logging new shifts, <a href="https://github.com/skrakibulislamrahat/shift-ledger-data/blob/main/vault.json" target="_blank" rel="noopener noreferrer">download vault.json from GitHub ↗</a> and import it with your original desk password.</p><button data-action="restore">Import previous hours</button></section>':'';
+  $('#main').innerHTML=importHelp+renderers[view]();$('#company-note-layer').innerHTML=renderCompanyNote();document.title='Private desk';document.dispatchEvent(new CustomEvent('desk:render',{detail:{view}}));
 }
 function earningsRing(t) {
   const values=[t.wages,t.labPay,t.items,t.bonus],colors=['#c4f877','#78dcdf','#c3adff','#ffcc85'];
@@ -257,7 +241,7 @@ function renderHistory() {
   return html;
 }
 function renderSettings() {
-  const html='<div class="page-head"><div><p class="eyebrow">SET IT ONCE. MAKE IT YOURS.</p><h1>Your settings.</h1><p class="muted">Defaults for new workdays, reports, and backups.</p></div></div><form id="settings-form" class="panel settings-panel"><h2>Report details</h2><label for="worker-name">Your name</label><input id="worker-name" name="name" maxlength="120" value="'+esc(data.settings.name)+'" required><label for="shop-name">Shop name (optional)</label><input id="shop-name" name="shop" maxlength="120" value="'+esc(data.settings.shop)+'"><hr class="rule"><h2>Pay rates</h2><p class="hint">These defaults apply to new days. To correct a past rate, edit that day.</p>'+rateFields(data.settings.rates)+bonusPolicyField(defaultBonusPolicy(data.settings),'default',false)+'<div class="actions"><button type="submit" class="primary">Save settings</button></div><details><summary>How totals are calculated</summary><p>Hourly pay is $10/hour by default. Unpaid breaks are deducted; completed minutes are rounded down per shift, and hourly pay is rounded to the nearest cent per day.</p><p>Each soldering lab drop-off or pickup adds 30 paid minutes at that workday’s hourly rate. Lab salary is rounded to cents per day and added to your shift pay. At $10/hour, each trip earns $5 extra.</p><p>Dayton Wireless: over $700, $1,000, or $1,200 earns $5, $10, or $20. iFixandRepair: at least $1,000, $1,200, or $1,500 earns $5, $10, or $20. Only the highest bonus applies. Dayton’s current tiers apply from September 20, 2026. Earlier entries and paid commission reports keep their recorded rule. Laptop / console repairs use the $5 rate instead of the $0.50 phone repair rate.</p><p>An overnight shift belongs to its start day. Rates are stored with each workday. A new pay period means new unpaid days; your paid history is retained.</p></details></form><section class="panel settings-panel"><h2>Your records, in your hands.</h2><p class="muted">Download a password-encrypted backup regularly. Keep your password somewhere safe: it cannot be reset.</p><div class="actions"><button data-action="backup">Download encrypted backup</button><button data-action="restore">Restore backup</button></div><p class="hint">Backups contain your ledger, not your GitHub token. Keep the private repository private. Replacing records does not erase earlier encrypted GitHub versions.</p></section><section class="panel settings-panel"><h2>Connection</h2><p class="muted">'+esc(OWNER+'/'+api.repo)+'</p><p class="hint">Saved credentials are encrypted on this device. To renew a token, lock the desk and choose “Change connection”. There is no automatic token renewal.</p><div class="actions"><button data-action="forget">Forget this device & lock</button><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens" target="_blank" rel="noopener noreferrer">GitHub token help ↗</a></div></section>';
+  const html='<div class="page-head"><div><p class="eyebrow">SET IT ONCE. MAKE IT YOURS.</p><h1>Your settings.</h1><p class="muted">Defaults for new workdays, reports, and backups.</p></div></div><form id="settings-form" class="panel settings-panel"><h2>Report details</h2><label for="worker-name">Your name</label><input id="worker-name" name="name" maxlength="120" value="'+esc(data.settings.name)+'" required><label for="shop-name">Shop name (optional)</label><input id="shop-name" name="shop" maxlength="120" value="'+esc(data.settings.shop)+'"><hr class="rule"><h2>Pay rates</h2><p class="hint">These defaults apply to new days. To correct a past rate, edit that day.</p>'+rateFields(data.settings.rates)+bonusPolicyField(defaultBonusPolicy(data.settings),'default',false)+'<div class="actions"><button type="submit" class="primary">Save settings</button></div><details><summary>How totals are calculated</summary><p>Hourly pay is $10/hour by default. Unpaid breaks are deducted; completed minutes are rounded down per shift, and hourly pay is rounded to the nearest cent per day.</p><p>Each soldering lab drop-off or pickup adds 30 paid minutes at that workday’s hourly rate. Lab salary is rounded to cents per day and added to your shift pay. At $10/hour, each trip earns $5 extra.</p><p>Dayton Wireless: over $700, $1,000, or $1,200 earns $5, $10, or $20. iFixandRepair: at least $1,000, $1,200, or $1,500 earns $5, $10, or $20. Only the highest bonus applies. Dayton’s current tiers apply from September 20, 2026. Earlier entries and paid commission reports keep their recorded rule. Laptop / console repairs use the $5 rate instead of the $0.50 phone repair rate.</p><p>An overnight shift belongs to its start day. Rates are stored with each workday. A new pay period means new unpaid days; your paid history is retained.</p></details></form><section class="panel settings-panel"><h2>Your records, in your hands.</h2><p class="muted">Work hours are saved only in this browser. Keep a backup before clearing site data or moving to another device.</p><div class="actions"><button data-action="backup">Download encrypted backup</button><button data-action="restore">Restore backup</button></div><p class="hint">Use your desk password for new backups. To bring in older records, select vault.json from your private repository and enter your original password.</p></section>';
   return html+sheetSettingsPanel();
 }
 
@@ -390,16 +374,16 @@ async function restoreFile(file) {
   if(file.size>5000000){notice('That file is too large for a desk backup.',true);return;}
   const text=await file.text();let envelope;
   try {envelope=JSON.parse(text);}catch{notice('Choose a valid encrypted JSON backup.',true);return;}
-  showModal('RESTORE BACKUP','<h2>Restore saved records.</h2><p class="confirm-body">This replaces the current ledger in your private repository. Download a backup of your current records first. The connection and current dashboard password will stay the same.</p><form id="restore-form"><label for="backup-password">Password used for this backup</label><input type="password" id="backup-password" name="password" autocomplete="off" required><label class="check"><input type="checkbox" required> I want to replace my current records with this backup.</label><div class="modal-actions"><button type="button" data-action="close-modal">Cancel</button><button class="primary" type="submit">Restore records</button></div></form>');
+  showModal('RESTORE BACKUP','<h2>Restore saved records.</h2><p class="confirm-body">This replaces records in this browser only. Back up any new entries first. For an older vault.json, use your original desk password. Your current login stays the same.</p><form id="restore-form"><p role="alert" id="restore-error"></p><label for="backup-password">Password used for this backup</label><input type="password" id="backup-password" name="password" autocomplete="off" required><label class="check"><input type="checkbox" required> I want to replace my current records with this backup.</label><div class="modal-actions"><button type="button" data-action="close-modal">Cancel</button><button class="primary" type="submit">Restore records</button></div></form>');
   $('#restore-form').addEventListener('submit',async event=>{
     event.preventDefault();if(busy)return;
     const password=new FormData(event.currentTarget).get('password');
     setBusy(true,'Checking encrypted backup…');
     let restored;
     try {restored=validateLedger((await open(envelope,password)).value);}
-    catch(e){setBusy(false);notice(e.message,true);return;}
+    catch(e){setBusy(false);$('#restore-error').textContent=e.message;return;}
     setBusy(false);
-    const ok=await commit(next=>{for(const key of Object.keys(next))delete next[key];Object.assign(next,restored);},{close:true,message:'Backup restored to private GitHub.'});
+    const ok=await commit(next=>{for(const key of Object.keys(next))delete next[key];Object.assign(next,restored);},{close:true,message:'Records restored in this browser.'});
     if(ok){selected.clear();view='today';date=localDate();render();}
   });
 }
@@ -413,7 +397,6 @@ async function handleAction(action,element) {
   if(busy)return;
   switch(action) {
     case 'dismiss':$('#notice').hidden=true;break;
-    case 'connection':showGate(true);break;
     case 'lock':if(abandon())lock();break;
     case 'refresh':await refresh();break;
     case 'close-modal':if(abandon()){dirty=false;$('#modal').close();editingDay=null;if(data)render();}break;
@@ -482,10 +465,6 @@ async function handleAction(action,element) {
     }
     case 'backup':await backup();break;
     case 'restore':if(abandon()){dirty=false;$('#backup-file').value='';$('#backup-file').click();}break;
-    case 'forget':
-      if(confirm('Remove the remembered connection from this browser and lock? Your private GitHub records will remain saved.')){
-        try{localStorage.removeItem(STORE);}catch{notice('Could not remove the remembered connection. Clear site data in your browser.',true);break;}lock();
-      }break;
   }
 }
 document.addEventListener('click',async event=>{
@@ -505,8 +484,7 @@ document.addEventListener('submit',async event=>{
   const form=event.target;if(form.id==='restore-form')return;
   event.preventDefault();if(busy)return;
   try {
-    if(form.id==='unlock-form')return await connect(form,true);
-    if(form.id==='connect-form')return await connect(form);
+    if(form.id==='unlock-form')return await connect(form);
     if(form.id==='day-form')return await saveDay(form);
     if(form.id==='edit-form')return await saveDay(form,true);
     if(form.id==='company-form')return await saveCompanyForm(form);
@@ -547,10 +525,6 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const el=event.target;
-  if(el.id==='create-vault'){
-    $('#confirm-wrap').hidden=!el.checked;$('#confirm-password').required=el.checked;
-    $('#password').autocomplete=el.checked?'new-password':'current-password';return;
-  }
   if(el.id==='day-date'){
     if(!el.value||!abandon()){el.value=date;return;}
     date=el.value;dirty=false;render();return;

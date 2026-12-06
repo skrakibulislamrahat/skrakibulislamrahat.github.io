@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0d1620">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; frame-src https://script.google.com https://*.googleusercontent.com; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action https://script.google.com; object-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-src https://script.google.com https://*.googleusercontent.com; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action https://script.google.com; object-src 'none';">
   <title>Private desk</title>
   <link rel="icon" href="../favicon.ico">
   <link rel="stylesheet" href="./style.css?v=3">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./workbench.css?v=5.1">
   <link rel="stylesheet" href="./sticky.css?v=7">
   <link rel="stylesheet" href="./payments.css?v=8">
-  <script type="module" src="./app.mjs?v=13"></script>
+  <script type="module" src="./app.mjs?v=14"></script>
   <script type="module" src="./effects.mjs?v=7"></script>
   <script type="module" src="./ambience.mjs?v=5.1"></script>
   <script type="module" src="./sticky.mjs?v=7"></script>
@@ -32,43 +32,15 @@
         <label for="unlock-password">Your password</label>
         <input id="unlock-password" name="password" type="password" autocomplete="current-password" required>
         <button class="primary full" type="submit">Unlock my desk <span aria-hidden="true">→</span></button>
-        <button class="text-button full" type="button" data-action="connection">Change connection / use another token</button>
       </form>
-      <form id="connect-form" hidden>
-        <details class="setup-guide" open>
-          <summary>One-time GitHub setup</summary>
-          <ol>
-            <li><strong>Repository ready ✓</strong> Your <strong>shift-ledger-data</strong> repository is private and initialized. You can skip creating it.</li>
-            <li><a href="https://github.com/settings/personal-access-tokens/new?name=Private+Desk&amp;description=Sync+encrypted+work+records&amp;target_name=skrakibulislamrahat&amp;expires_in=90&amp;contents=write" target="_blank" rel="noopener noreferrer">Create the connection token ↗</a>. The name, 90-day expiry, and <strong>Contents → Read and write</strong> are pre-filled. Choose <strong>Only select repositories → shift-ledger-data</strong>, then click <strong>Generate token</strong>.</li>
-            <li>Paste that token below, choose your dashboard password, and check <strong>Create a new vault</strong> for the first connection. Repeat the password, then press <strong>Open my desk</strong>.</li>
-          </ol>
-          <p>On another device, use the same repository and password, and a token with access to it. Leave “Create a new vault” unchecked.</p>
-        </details>
-        <label for="repo">Private repository name</label>
-        <div class="input-prefix">skrakibulislamrahat /</div>
-        <input id="repo" name="repo" value="shift-ledger-data" required pattern="[A-Za-z0-9_.-]{1,100}" autocomplete="off">
-        <label for="token">Fine-grained GitHub token</label>
-        <input id="token" name="token" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_…">
-        <label for="password">Dashboard password</label>
-        <input id="password" name="password" type="password" required autocomplete="current-password">
-        <label class="check"><input type="checkbox" name="create" id="create-vault"> Create a new vault (first time only)</label>
-        <div id="confirm-wrap" hidden>
-          <label for="confirm-password">Repeat password · at least 12 characters</label>
-          <input id="confirm-password" type="password" name="confirm" autocomplete="new-password">
-          <p class="hint">Save this password in your password manager. There is no password reset for encrypted records.</p>
-        </div>
-        <label class="check"><input type="checkbox" name="remember" checked> Remember this connection, encrypted, on this device</label>
-        <button class="primary full" type="submit">Open my desk <span aria-hidden="true">→</span></button>
-        <p class="hint">The token is encrypted before it is saved on this device. Your records go only to your private repository. An internet connection is required to open and save work.</p>
-      </form>
-      <p class="gate-note">A discreet entrance. Password-encrypted records.<br>The page address itself is public; your pay details are not.</p>
+      <p class="gate-note">Records stay in this browser. Download a backup before switching devices or clearing site data.</p>
     </main>
   </div>
   <div id="workspace" hidden>
     <header class="app-header">
       <div class="header-identity"><button class="secret-key" type="button" data-secret-key aria-label="Private desk logo. Tap three times for a secret." title="Curiosity has its rewards. Try three taps.">◈</button><div><span class="wordmark">Private desk<span class="brand-period">.</span></span><span class="wordmark-caption">YOUR PERSONAL WORKBENCH</span></div></div>
       <a class="portfolio-link" href="../">← Back to portfolio</a>
-      <div class="header-actions"><span id="sync-status" role="status">Connected</span><button data-action="sheet-sync" class="sheet-sync-button">Sync to sheet ↗</button><button data-action="refresh" class="quiet">Refresh</button><button data-action="lock" class="quiet">Lock ↗</button></div>
+      <div class="header-actions"><span id="sync-status" role="status">Saved in this browser</span><button data-action="sheet-sync" class="sheet-sync-button">Sync to sheet ↗</button><button data-action="refresh" class="quiet">Refresh</button><button data-action="lock" class="quiet">Lock ↗</button></div>
     </header>
     <div class="app-shell">
       <div class="workspace-nav">
@@ -81,7 +53,7 @@
         <button class="rain-button" type="button" data-device-rain><span aria-hidden="true">✧</span> Make it rain tech <span aria-hidden="true">↘</span></button>
       </div>
       <main id="main" tabindex="-1"></main>
-      <footer class="desk-footer"><span><span class="status-dot" aria-hidden="true"></span> Your work. Safely kept.<small id="connection-label"></small></span></footer>
+      <footer class="desk-footer"><span><span class="status-dot" aria-hidden="true"></span> Your work hours.<small id="connection-label"></small></span></footer>
     </div>
     <div id="company-note-layer"></div>
   </div>

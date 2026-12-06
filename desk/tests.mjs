@@ -3,7 +3,7 @@ import {applyDatedBonusRules} from './core.mjs';
 import assert from 'node:assert/strict';
 import {DEFAULT_RATES,bonus,emptyLedger,newDay,totals,sumDays,markPaid,reopenReport,validateLedger,reportText,reportCSV,companyBalance,upsertCompanyEntry,deleteCompanyEntry,companyReportText} from './core.mjs';
 import {newCipher,seal,open} from './crypto.mjs';
-import {GitHubVault} from './github.mjs';
+import {BrowserLedger,matchesPassword} from './local.mjs';
 
 function workday(date='2026-09-17') {
   const d=newDay(date,DEFAULT_RATES,'legacy');
@@ -210,38 +210,28 @@ test('encryption rejects wrong passwords, tampering and cross-purpose use',async
   a.ciphertext=(a.ciphertext[0]==='A'?'B':'A')+a.ciphertext.slice(1);
   await assert.rejects(()=>open(a,password),/Wrong password/);
 });
-const response=(status,value)=>({status,ok:status>=200&&status<300,json:async()=>value});
-test('default browser fetch keeps the native global receiver',async()=>{
-  const original=globalThis.fetch;
-  globalThis.fetch=function(url,options) {
-    // Browser-native fetch rejects a class instance as its receiver.
-    if(this!==globalThis) throw new TypeError('Illegal invocation');
-    assert.ok(url.startsWith('https://api.github.com/repos/'));
-    return Promise.resolve(response(200,{private:true,owner:{login:'skrakibulislamrahat'},default_branch:'main'}));
-  };
-  try {
-    const client=new GitHubVault('data','github_pat_test');
-    assert.equal((await client.verify()).private,true);
-  }finally{globalThis.fetch=original;}
+test('an incorrect password cannot unlock an empty browser',async()=>{
+  assert.equal(await matchesPassword('wrong password'),false);
 });
-test('public repositories are refused before any write',async()=>{
-  const calls=[];
-  const client=new GitHubVault('data','github_pat_test',async(url,options)=>{calls.push(options);return response(200,{private:false,owner:{login:'skrakibulislamrahat'}});});
-  await assert.rejects(()=>client.write({},null),/PRIVATE/);assert.equal(calls.length,1);assert.equal(calls[0].method,undefined);
+test('local saves survive reopening and refuse stale writes',async()=>{
+  const storage=new Map();
+  const adapter={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
+  const first=new BrowserLedger(adapter),second=new BrowserLedger(adapter);
+  assert.equal(first.read(),null);
+  const cipher=await newCipher('test passphrase');
+  const envelope=await seal(emptyLedger(),cipher);
+  const rev=await first.write(envelope,null);
+  assert.deepEqual(second.read(),{envelope,revision:rev});
+  await assert.rejects(()=>second.write(envelope,null),/changed/);
+  const latest=await seal(emptyLedger(),cipher);
+  await second.write(latest,rev);
+  await assert.rejects(()=>first.write(envelope,rev),/changed/);
+  assert.deepEqual(first.read().envelope,latest);
+  storage.clear();
+  await assert.rejects(()=>first.write(envelope,rev),/cleared/);
 });
-test('writes carry the expected SHA; conflicts never retry with overwrite',async()=>{
-  const calls=[];
-  const client=new GitHubVault('data','github_pat_test',async(url,options)=>{
-    calls.push({url,options});
-    if(!options.method)return response(200,{private:true,owner:{login:'skrakibulislamrahat'},default_branch:'main'});
-    return response(409,{});
-  });
-  await assert.rejects(()=>client.write({encrypted:true},'old-sha'),/another device/);
-  assert.equal(calls.length,2);assert.equal(JSON.parse(calls[1].options.body).sha,'old-sha');
-  assert.equal(calls[1].options.headers.Authorization,'Bearer github_pat_test');
-});
-test('successful writes return the confirmed new SHA',async()=>{
-  const client=new GitHubVault('data','github_pat_test',async(url,options)=>response(200,options.method?{content:{sha:'new-sha'}}:{private:true,owner:{login:'skrakibulislamrahat'},default_branch:'main'}));
-  assert.equal(await client.write({},'old-sha'),'new-sha');
-  client.clear();assert.equal(client.token,'');
+test('corrupt or full browser storage is reported without replacing records',async()=>{
+  assert.throws(()=>new BrowserLedger({getItem:()=>'{'}).read(),/Cannot read/);
+  const full=new BrowserLedger({getItem:()=>null,setItem:()=>{throw Error('quota');}});
+  await assert.rejects(()=>full.write({},null),/Could not save/);
 });

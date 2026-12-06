@@ -14,7 +14,7 @@ function harness() {
   }
   const document={title:'',body:{classList:{toggle(){}}},querySelector:element,querySelectorAll:()=>[],addEventListener(name,fn){listeners.set(name,fn);},dispatchEvent(){}};
   class Fields {constructor(form){this.fields=form.fields;}get(key){return this.fields[key]??null;}has(key){return key in this.fields;}}
-  const context=vm.createContext({...core,...cryptography,...sheet,OWNER:'test-owner',document,crypto,structuredClone,Intl,URL,FormData:Fields,Date,Event,CustomEvent:class{},localStorage:{getItem:()=>null},window:{addEventListener(){}},setTimeout,clearTimeout,setInterval(){},confirm:()=>true});
+  const context=vm.createContext({...core,...cryptography,...sheet,document,crypto,structuredClone,Intl,URL,FormData:Fields,Date,Event,CustomEvent:class{},localStorage:{getItem:()=>null},window:{addEventListener(){}},setTimeout,clearTimeout,setInterval(){},confirm:()=>true});
   vm.runInContext(readFileSync(new URL('./app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,''),context);
   return {context,element,listeners,run:code=>vm.runInContext(code,context)};
 }
@@ -22,7 +22,7 @@ async function seed(h) {
   const data=core.emptyLedger(),day=core.newDay('2026-09-17',core.DEFAULT_RATES,'legacy');
   day.shifts=[{id:crypto.randomUUID(),start:'2026-09-17T09:00:00Z',end:'2026-09-17T17:00:00Z',breakMinutes:30}];day.counts.case=2;day.sales=60000;data.days=[day];
   h.context.testData=data;h.context.testCipher=await cryptography.newCipher('fake-ui-test-password-123');h.context.writeCount=0;
-  h.run("data=testData;cipher=testCipher;sha='old';api={repo:'test',write:async()=>{writeCount++;return 'new';}};date='2026-09-17';view='unpaid';selected=new Set(data.days.map(d=>d.id));render();");
+  h.run("data=testData;cipher=testCipher;revision='old';api={write:async()=>{writeCount++;return 'new';}};date='2026-09-17';view='unpaid';selected=new Set(data.days.map(d=>d.id));render();");
   return day;
 }
 test('unpaid UI and confirmation keep commission pending after hourly-only payment',async()=>{
@@ -103,8 +103,8 @@ test('opening an older vault saves the dated unpaid correction and leaves the ho
   const reports=JSON.stringify(h.run('data.reports'));
   h.context.testEnvelope=await cryptography.seal(h.run('data'),h.context.testCipher);
   h.context.testSavedEnvelope=null;
-  h.run("GitHubVault=class{constructor(){this.repo='test';}async read(){return {envelope:testEnvelope,sha:'old'};}async write(envelope){testSavedEnvelope=envelope;writeCount++;return 'dated';}clear(){}};localStorage.removeItem=()=>{};");
-  await h.run("connect({fields:{repo:'test',token:'fake-only-token',password:'fake-ui-test-password-123'}},false)");
+  h.run("matchesPassword=async password=>password==='fake-ui-test-password-123';BrowserLedger=class{read(){return {envelope:testEnvelope,revision:'old'};}async write(envelope){testSavedEnvelope=envelope;writeCount++;return 'dated';}};localStorage.removeItem=()=>{};");
+  await h.run("connect({fields:{password:'fake-ui-test-password-123'}})");
   assert.equal(h.context.writeCount,1,h.element('#notice-text').textContent);assert.equal(h.run('data.days[0].bonusPolicy'),'dayton');assert.equal(h.run('unpaidTotals(data.days[0]).bonus'),0);assert.equal(JSON.stringify(h.run('data.reports')),reports);
   const saved=(await cryptography.open(h.context.testSavedEnvelope,'fake-ui-test-password-123')).value;assert.equal(saved.days[0].bonusPolicy,'dayton');
 });
