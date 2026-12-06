@@ -115,3 +115,26 @@ test('sync saves a corrected sheet shop without changing paid hours',async()=>{
   h.context.syncCommissionSheet=async()=>({ok:true,days:1,payments:0,bonusPolicies:[{id,bonusPolicy:'ifix'}]});
   await h.run('syncSheet()');assert.equal(h.run('data.days[0].bonusPolicy'),'ifix');assert.equal(h.run('unpaidTotals(data.days[0]).bonus'),500);assert.equal(JSON.stringify(h.run('data.reports')),reports);assert.equal(h.element('#sync-status').textContent,'Sheet synced');
 });
+
+test('a missing Google reply offers a direct connection check without sending the key in a URL',async()=>{
+  const h=harness();await seed(h);
+  const config={url:'https://script.google.com/macros/s/test/exec',key:'fake-ui-existing-key-12345678901234567890',shop:'Dayton Wireless'};
+  h.context.config=config;h.run('data.settings.sheetSync=config');
+  h.context.syncCommissionSheet=async()=>{throw Error('Sync not confirmed. Check the spreadsheet before retrying.');};
+  await h.run('syncSheet()');
+  const dialog=h.element('#modal-content').innerHTML;
+  assert.ok(dialog.includes('href="'+config.url+'"'));assert.ok(!dialog.includes(config.key));
+  assert.ok(dialog.includes('Retry sync'));assert.equal(h.context.writeCount,0);
+  h.context.syncCommissionSheet=async()=>({ok:true,days:0,payments:0});
+  await h.run('syncSheet()');assert.equal(h.element('#sync-status').textContent,'Sheet sync not confirmed');
+  h.context.syncCommissionSheet=async()=>({ok:true,days:1,payments:0});
+  await h.run('syncSheet()');assert.equal(h.element('#sync-status').textContent,'Sheet synced');
+});
+test('empty or stale browser records cannot clear rows on the sheet',async()=>{
+  const h=harness();await seed(h);
+  h.run("data.settings.sheetSync={url:'https://script.google.com/macros/s/test/exec',key:'fake-ui-existing-key-12345678901234567890',shop:'Dayton Wireless'};api.read=()=>({revision:'other'});");
+  let calls=0;h.context.syncCommissionSheet=async()=>{calls++;};
+  await h.run('syncSheet()');assert.match(h.element('#notice-text').textContent,/Refresh/);
+  h.run('data.days=[];');await h.run('syncSheet()');assert.match(h.element('#notice-text').textContent,/No workdays/);
+  assert.equal(calls,0);
+});

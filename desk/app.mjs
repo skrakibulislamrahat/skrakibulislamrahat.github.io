@@ -259,20 +259,39 @@ function showSheetPairing(keyRejected=false) {
   if(!config){showSheetSetup();return;}
   showModal('FINISH GOOGLE SHEET CONNECTION','<h2>Step 2: Connect Google to your desk.</h2><p class="hint">'+(keyRejected?'Google rejected the connection key. It is missing or different in Google’s settings.':'Your connection is saved in this desk. Google must have the same key before it can accept your entries.')+'</p><ol class="sheet-steps"><li><button type="button" class="primary" data-action="sheet-copy-key">Copy connection key</button></li><li>Open <a href="'+SHEET_SETTINGS_URL+'" target="_blank" rel="noopener noreferrer">Sheet connection settings ↗</a>. Scroll to <strong>Script properties</strong> and choose <strong>Edit script properties</strong>.</li><li>Add a property named <strong>DESK_KEY</strong>. Paste the copied key into its <strong>Value</strong> field, then press <strong>Save script properties</strong>. If DESK_KEY already exists, update its Value.</li><li>Return here and press <strong>Sync to sheet</strong>. Wait for the message confirming the workday count.</li></ol><label for="sheet-key">Saved connection key</label><input id="sheet-key" type="password" readonly autocomplete="off" value="'+esc(config.key)+'"><p class="hint">Shop: '+esc(config.shop)+'. All saved commission dates are included.</p><div class="modal-actions"><button type="button" data-action="close-modal">Close</button><button type="button" class="primary" data-action="sheet-sync">Sync to sheet ↗</button></div>');
 }
+function showSyncRecovery(config,payload) {
+  const days=payload.days;
+  const period=days[0].date+' to '+days[days.length-1].date;
+  const total=money(days.reduce((sum,d)=>sum+d.items+d.bonus,0));
+  showModal('COMMISSION SYNC','<h2>Google did not confirm the update.</h2>'+
+    '<p class="muted">'+days.length+' workdays from '+esc(period)+' · '+esc(total)+' earned · '+payload.payments.length+' commission payment rows.</p>'+
+    '<p>Check the sheet before retrying. If the rows are missing, open the Google connection in a new tab. Google may need you to sign in or review permissions again.</p>'+
+    '<p class="hint">Check the account, script owner and permissions before proceeding. Only continue if you trust them. If Google says doGet is missing, close that tab and retry here.</p>'+
+    '<div class="actions"><a target="_blank" rel="noopener noreferrer" href="'+esc(config.url)+'">Check Google connection ↗</a></div>'+
+    '<div class="modal-actions"><button type="button" data-action="close-modal">Close</button><button type="button" class="primary" data-action="sheet-sync">Retry sync</button></div>');
+}
 async function syncSheet() {
   if(dirty){notice('Save your changes before syncing to the spreadsheet.',true);return;}
   if(!data.settings.sheetSync){showSheetSetup();return;}
+  if(!data.days.length){notice('No workdays saved in this browser. Import your records before syncing.',true);return;}
+  if(api.read && api.read()?.revision!==revision){notice('Refresh the workbench to load the latest saved records before syncing.',true);return;}
   const config=sheetConfig(data.settings.sheetSync),payload=commissionPayload(data,config);
   setBusy(true,'Syncing commissions to sheet…');
   try {
     const result=await syncCommissionSheet(config,payload);
+    if(result.days!==payload.days.length||result.payments!==payload.payments.length)throw Error('Google returned different row counts. Check the sheet before retrying.');
     if(result.bonusPolicies?.length) {
       setBusy(false);
       const saved=await commit(next=>applySheetBonusPolicies(next,result.bonusPolicies),{message:'Sheet shop rules saved to your desk.'});
       if(!saved){$('#sync-status').textContent='Sheet synced • desk save pending';return;}
     }
     setBusy(false);$('#modal').close();$('#sync-status').textContent='Sheet synced';notice('Sheet confirmed: '+result.days+' commission workdays and '+result.payments+' commission payment rows synced.');
-  }catch(error){setBusy(false);$('#sync-status').textContent='Sheet sync not confirmed';notice(error.message,true);if(error.message.startsWith('Connection key not accepted.'))showSheetPairing(true);}
+  }catch(error){
+    setBusy(false);$('#sync-status').textContent='Sheet sync not confirmed';
+    if(error.message.startsWith('Sync not confirmed.')){$('#notice').hidden=true;showSyncRecovery(config,payload);return;}
+    notice(error.message,true);
+    if(error.message.startsWith('Connection key not accepted.'))showSheetPairing(true);
+  }
 }
 function showModal(title,html) {
   $('#modal').setAttribute('aria-label',title);$('#modal-kicker').textContent=title;$('#modal-content').innerHTML=html;
