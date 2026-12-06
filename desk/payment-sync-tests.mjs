@@ -72,7 +72,7 @@ test('commission projection excludes private data and splits actual commission p
   assert.equal(commissionPayload(data,config).payments.length,0);
   const paid=markPaid(data,[day.id,next.id],'PRIVATE_PAYMENT_LABEL',at,'commission'),payload=commissionPayload(data,config),text=JSON.stringify(payload);
   assert.deepEqual(payload.payments.map(p=>[p.month,p.amount]),[['2026-09-01',700],['2026-10-01',700]]);
-  for(const field of ['shifts','hour','labTrips','companyLedger','PRIVATE_NOTE','PRIVATE_COMPANY','PRIVATE_PAYMENT_LABEL',config.key])assert.ok(!text.includes('"'+field+'"')&&!text.includes('PRIVATE_')&&!text.includes(config.key));
+  for(const field of ['shifts','hour','companyLedger','PRIVATE_NOTE','PRIVATE_COMPANY','PRIVATE_PAYMENT_LABEL',config.key])assert.ok(!text.includes('"'+field+'"')&&!text.includes('PRIVATE_')&&!text.includes(config.key));
   assert.equal(payload.days.length,2);reopenReport(data,paid.id);assert.equal(commissionPayload(data,config).payments.length,0);
 });
 function fakeBrowser() {
@@ -222,9 +222,9 @@ function dateSyncHarness(timezone,scriptTimezone) {
       clearContent(){for(let index=row-5;index<row-5+height;index++)rows[index].fill('',column-1,column-1+columns);}
     };}};
   }
-  const headings=Array(13).fill('');headings[0]='Date';headings[1]='Shop';headings[12]='Notes';
+  const headings=Array(15).fill('');headings[13]='Lab drop-offs';headings[14]='Lab pickups';headings[0]='Date';headings[1]='Shop';headings[12]='Notes';
   const payHeadings=Array(6).fill('');payHeadings[0]='Commission month';payHeadings[2]='Amount paid ($)';
-  const commissions=table('Commission Log',13,headings,[rule('DATE_IS_VALID_DATE'),rule('VALUE_IN_LIST'),...Array.from({length:5},()=>rule('CUSTOM_FORMULA')),rule('NUMBER_GREATER_THAN_OR_EQUAL_TO'),...Array(5).fill(null)]);
+  const commissions=table('Commission Log',15,headings,[rule('DATE_IS_VALID_DATE'),rule('VALUE_IN_LIST'),...Array.from({length:5},()=>rule('CUSTOM_FORMULA')),rule('NUMBER_GREATER_THAN_OR_EQUAL_TO'),...Array(7).fill(null)]);
   const payments=table('Payments',6,payHeadings,[rule('DATE_IS_VALID_DATE'),rule('DATE_IS_VALID_DATE'),rule('NUMBER_GREATER_THAN'),rule('VALUE_IN_LIST'),null,null]);
   const ss={getSpreadsheetTimeZone:()=>timezone,getSheetByName:name=>name==='Commission Log'?commissions:name==='Payments'?payments:null};
   const properties={DESK_KEY:config.key,DESK_SPREADSHEET:'test-spreadsheet'};
@@ -315,4 +315,16 @@ test('an inferred shop keeps the existing sheet shop and saves its correct bonus
   applySheetBonusPolicies(data,corrections);assert.equal(data.days[0].bonusPolicy,'ifix');assert.equal(data.days[0].bonusPolicyAutomatic,false);assert.equal(commissionPayload(data,config).days[0].bonus,500);
   const explicit=commissionPayload(data,config);row[1]='Dayton Wireless';assert.equal(bridge.resolveDeskShops_([row],explicit.days).length,0);
   const wrong=structuredClone(corrections);wrong[0].id='unknown';assert.throws(()=>applySheetBonusPolicies(data,wrong),/Invalid sheet/);
+});
+
+test('lab counts stay with the same date on edits, repeated sync and legacy clients',()=>{
+  const data=emptyLedger(),day=newDay('2026-11-02',DEFAULT_RATES,'ifix');
+  day.labTrips={dropoff:2,pickup:1};day.counts.repair=4;day.counts.device=1;data.days=[day];
+  const harness=dateSyncHarness('America/New_York','Etc/UTC'),payload=commissionPayload(data,config);
+  const r=harness.sync(payload);assert.equal(r.ok,true,r.message);assert.equal(r.labRows,1);
+  const row=harness.commissions.rows[0];assert.deepEqual(row.slice(13,15),[2,1]);assert.equal(row[2],4);assert.equal(row[5],1);
+  assert.equal(payload.days[0].items,500);assert.equal(payload.payments.length,0);
+  payload.days[0].labTrips.dropoff=3;assert.equal(harness.sync(payload).ok,true);assert.deepEqual(row.slice(13,15),[3,1]);
+  payload.days[0].labTrips.dropoff=-1;assert.equal(harness.sync(payload).ok,false);assert.deepEqual(row.slice(13,15),[3,1]);
+  delete payload.days[0].labTrips;assert.equal(harness.sync(payload).ok,true);assert.deepEqual(row.slice(13,15),[3,1]);
 });

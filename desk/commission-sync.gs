@@ -35,6 +35,11 @@ function doPost(e) {
     if(!commissions||!payments)throw Error('The Commission Log or Payments tab is missing.');
     var headings=commissions.getRange(4,1,1,13).getValues()[0],payHeadings=payments.getRange(4,1,1,6).getValues()[0];
     if(headings[0]!=='Date'||headings[1]!=='Shop'||headings[12]!=='Notes'||payHeadings[0]!=='Commission month'||payHeadings[2]!=='Amount paid ($)')throw Error('The commission tracker layout changed. Nothing was synced.');
+    var withLab=payload.days.some(function(d){return d.labTrips!==undefined;});
+    if(withLab){
+      var labHeadings=commissions.getRange(4,1,1,15).getValues()[0];
+      if(labHeadings[13]!=='Lab drop-offs'||labHeadings[14]!=='Lab pickups'||payload.days.some(function(d){return !d.labTrips;}))throw Error('Check lab columns N and O and reload the desk.');
+    }
     var timezone=ss.getSpreadsheetTimeZone(),log=commissions.getRange(5,1,1000,13).getValues(),pay=payments.getRange(5,1,1000,6).getValues();
     var bonusPolicies=resolveDeskShops_(log,payload.days);validateDeskPayload_(payload);
     // Plan and validate both tables before the first write. Only marked rows
@@ -46,6 +51,7 @@ function doPost(e) {
     applyDeskDays_(commissions,dayPlan,timezone);
     applyDeskPayments_(payments,paymentPlan,timezone);
     SpreadsheetApp.flush();
+    if(withLab)result.labRows=payload.days.length;
     result.ok=true;result.days=payload.days.length;result.payments=payload.payments.length;
     if(bonusPolicies.length)result.bonusPolicies=bonusPolicies;
   }catch(error){result.message=String(error.message||error);}
@@ -77,6 +83,7 @@ function validateDeskPayload_(payload) {
   var ids={},dates={};
   payload.days.forEach(function(day){
     if(!day||!deskId_(day.id)||ids[day.id]||!deskDate_(day.date)||!['Dayton Wireless','iFixandRepair'].includes(day.shop)||dates[day.date+'|'+day.shop]||!deskAmount_(day.sales,100000000)||!day.counts||!day.rates||!DESK_TYPES.every(function(k){return deskAmount_(day.counts[k],100000)&&deskAmount_(day.rates[k],1000000);}))throw Error('Invalid or duplicate commission workday.');
+    if(day.labTrips!==undefined&&(!day.labTrips||!deskAmount_(day.labTrips.dropoff,100000)||!deskAmount_(day.labTrips.pickup,100000)))throw Error('Invalid lab trip count.');
     var policy=deskBonusPolicy_(day.bonusPolicy);
     if(policy.shop&&day.shop!==policy.shop)throw Error('The workday shop does not match its sales bonus rule.');
     var items=DESK_TYPES.reduce(function(sum,k){return sum+day.counts[k]*day.rates[k];},0),bonus=deskBonus_(day.sales,policy);
@@ -145,7 +152,7 @@ function validateDeskDateColumns_(sheet,plan,width,dateColumnCount,headings) {
   });
 }
 function applyDeskDays_(sheet,plan,timezone) {
-  plan.clears.forEach(function(index){sheet.getRange(index+5,1,1,8).clearContent();sheet.getRange(index+5,13).clearContent();});
+  plan.clears.forEach(function(index){sheet.getRange(index+5,1,1,8).clearContent();sheet.getRange(index+5,13,1,3).clearContent();});
   plan.writes.forEach(function(write){
     var d=write.entry,row=write.index+5,note=write.note.replace(/\[Private Desk:[a-zA-Z0-9_-]+\]/g,'').trim();
     var values=[deskSheetDate_(d.date,timezone),d.shop].concat(DESK_TYPES.map(function(k){return d.counts[k];}),[d.sales/100]);
@@ -159,7 +166,8 @@ function applyDeskDays_(sheet,plan,timezone) {
     // Escape prior manual notes rather than letting setValues treat them as formulas.
     if(/^\s*[=+\-@]/.test(marker))marker="'"+marker;
     values.push(itemFormula,bonusFormula,'='+guard+'ROUND(SUM(I'+row+':J'+row+'),2))',checkFormula,marker);
-    sheet.getRange(row,1,1,13).setValues([values]);
+    if(d.labTrips)values.push(d.labTrips.dropoff,d.labTrips.pickup);
+    sheet.getRange(row,1,1,values.length).setValues([values]);
   });
 }
 function applyDeskPayments_(sheet,plan,timezone) {

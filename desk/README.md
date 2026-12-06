@@ -12,6 +12,22 @@ Select the file and enter its original password once. Confirm to replace the
 browser copy. The private repository is unchanged. New backups use the current
 desk password. Restore replaces the whole ledger, so back up first.
 
+## Monthly entry
+
+Open **Monthly entry** for the previous calendar month or choose another month.
+Mondays use iFixandRepair. Other workdays use Dayton Wireless. The usual shift
+is 10 am–8 pm, except Wednesdays (10 am–2 pm) and Sundays (11 am–5 pm).
+Tuesdays and Thursdays are off. Adjust the shop, times and unpaid break before
+saving. Use **+ Add shift** on an off day or **Off** on a suggested shift.
+
+Type the daily totals or use **+ Receipt** to add individual receipts to the
+current row. **Undo** reverses an addition before saving. Press Enter in a daily
+field to move to the next workday. **Save edits** only saves changed dates.
+**Save all** includes every remaining suggested shift, even days without sales.
+The desk leaves paid, active, overnight, and split shifts out of bulk edits.
+Sync after saving. The Commission Log stores daily lab drop-offs in N and
+pickups in O. They count toward time pay only.
+
 ## Daily workflow
 
 - Clock in; log item counts and the total day's sales; press **Save entry**.
@@ -66,8 +82,8 @@ saved in the encrypted vault; the script stores the key in Script Properties.
 The spreadsheet's sharing permissions do not change.
 
 Once connected, the button sends all saved commission counts, daily sales,
-historical item rates, bonuses and actual commission payments. Hours, lab
-trips, company borrowing, daily notes, passwords and backup files are excluded.
+historical item rates, bonuses, lab trip counts and actual commission payments. Hours,
+lab pay, company borrowing, daily notes, passwords and backup files are excluded.
 Hourly-only payments never enter the sheet's **Payments** tab. Commission
 payments covering several work months are split into one row per month.
 
@@ -104,7 +120,7 @@ company borrowing notebook. Drag it with a mouse, finger or stylus to place it
 anywhere in the viewport; its position is remembered on this browser and kept
 within reach after a resize. Tap to edit. Keyboard users can focus the note and
 move it with arrow keys (Shift for larger steps), or press Home to reset it.
-The note remains available across dashboard views. Its position is stored separately from the encrypted local ledger.
+The note stays out of the monthly entry grid. Its position is stored separately from the encrypted local ledger.
 
 Use **I paid for company** for cash lent or costs put on
 your own card. Use **They paid me back** for each full or partial repayment.
@@ -186,7 +202,7 @@ per save. PBKDF2-SHA256 derives the key with a random salt and 600,000 iteration
 
 Clearing site data, using a private window or switching browsers can leave you
 without your hours. Keep regular encrypted backups. Work hours do not sync
-between devices. Optional Google Sheets sync sends only commission data.
+between devices. Optional Google Sheets sync sends commission data and lab trip counts.
 Use a single up-to-date copy for sheet sync to avoid replacing entries with
 an incomplete history.
 
@@ -199,7 +215,7 @@ survive a reload. Unsaved edits do not.
 
 Run with Node 22+:
 
-    node --test desk/tests.mjs desk/payment-sync-tests.mjs desk/ui-tests.mjs
+    node --test desk/month-tests.mjs desk/tests.mjs desk/payment-sync-tests.mjs desk/ui-tests.mjs
     node --check desk/app.mjs
 
 Tests cover bonus boundaries, time/break accounting, overnight shifts, rate

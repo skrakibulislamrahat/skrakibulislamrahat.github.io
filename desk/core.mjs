@@ -189,6 +189,8 @@ export function validateLedger(data) {
       !validRates(data.settings.rates) || !Array.isArray(data.days) || !Array.isArray(data.reports) ||
       data.days.length>20000 || data.reports.length>10000) throw Error('This is not a supported work ledger.');
   if(data.settings.bonusPolicy!==undefined&&(typeof data.settings.bonusPolicy!=='string'||!Object.hasOwn(BONUS_POLICIES,data.settings.bonusPolicy)))throw Error('Invalid default sales bonus rule.');
+  if(data.scheduleOff!==undefined&&(!Array.isArray(data.scheduleOff)||data.scheduleOff.length>20000||
+    data.scheduleOff.some(date=>typeof date!=='string'||!/^20\d\d-\d\d-\d\d$/.test(date))))throw Error('Invalid schedule exceptions.');
   if(data.companyLedger!==undefined) {
     if(!Array.isArray(data.companyLedger)||data.companyLedger.length>10000)throw Error('Invalid company notebook.');
     const companyIds=new Set();

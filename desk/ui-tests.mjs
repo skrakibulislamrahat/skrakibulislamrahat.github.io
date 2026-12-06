@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import * as core from './core.mjs';
 import * as cryptography from './crypto.mjs';
 import * as sheet from './sheet-sync.mjs';
+import * as month from './month.mjs';
 
 function harness() {
   const elements=new Map(),listeners=new Map();
@@ -14,7 +15,7 @@ function harness() {
   }
   const document={title:'',body:{classList:{toggle(){}}},querySelector:element,querySelectorAll:()=>[],addEventListener(name,fn){listeners.set(name,fn);},dispatchEvent(){}};
   class Fields {constructor(form){this.fields=form.fields;}get(key){return this.fields[key]??null;}has(key){return key in this.fields;}}
-  const context=vm.createContext({...core,...cryptography,...sheet,document,crypto,structuredClone,Intl,URL,FormData:Fields,Date,Event,CustomEvent:class{},localStorage:{getItem:()=>null},window:{addEventListener(){}},setTimeout,clearTimeout,setInterval(){},confirm:()=>true});
+  const context=vm.createContext({...core,...cryptography,...sheet,...month,document,crypto,structuredClone,Intl,URL,FormData:Fields,Date,Event,CustomEvent:class{},localStorage:{getItem:()=>null},window:{addEventListener(){}},setTimeout,clearTimeout,setInterval(){},confirm:()=>true});
   vm.runInContext(readFileSync(new URL('./app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,''),context);
   return {context,element,listeners,run:code=>vm.runInContext(code,context)};
 }
@@ -78,7 +79,7 @@ test('a rejected Google key opens repair instructions with the existing key and 
   await h.run('syncSheet()');assert.equal(h.element('#sync-status').textContent,'Sheet sync not confirmed');
   assert.match(h.element('#modal-content').innerHTML,/Google rejected the connection key/);assert.ok(h.element('#modal-content').innerHTML.includes(config.key));
   assert.equal(h.context.writeCount,0);assert.equal(h.element('#modal').open,true);
-  h.context.syncCommissionSheet=async(saved,payload)=>{assert.equal(saved.key,config.key);assert.equal(payload.days.length,1);return {ok:true,days:1,payments:0};};
+  h.context.syncCommissionSheet=async(saved,payload)=>{assert.equal(saved.key,config.key);assert.equal(payload.days.length,1);return {ok:true,days:1,labRows:1,payments:0};};
   await h.run('syncSheet()');assert.equal(h.element('#modal').open,false);assert.equal(h.element('#sync-status').textContent,'Sheet synced');
 });
 test('daily bonus choices preview the correct shop tiers and persist only after saving',async()=>{
@@ -112,7 +113,7 @@ test('sync saves a corrected sheet shop without changing paid hours',async()=>{
   const h=harness();await seed(h);
   h.run("data.days[0].date='2026-09-21';data.days[0].bonusPolicy='dayton';data.days[0].bonusPolicyAutomatic=true;data.days[0].sales=100000;markPaid(data,[data.days[0].id],'Hours received',new Date().toISOString(),'hours');data.settings.sheetSync={url:'https://script.google.com/macros/s/test/exec',key:'fake-ui-existing-key-12345678901234567890',shop:'Dayton Wireless'};");
   const reports=JSON.stringify(h.run('data.reports')),id=h.run('data.days[0].id');
-  h.context.syncCommissionSheet=async()=>({ok:true,days:1,payments:0,bonusPolicies:[{id,bonusPolicy:'ifix'}]});
+  h.context.syncCommissionSheet=async()=>({ok:true,days:1,labRows:1,payments:0,bonusPolicies:[{id,bonusPolicy:'ifix'}]});
   await h.run('syncSheet()');assert.equal(h.run('data.days[0].bonusPolicy'),'ifix');assert.equal(h.run('unpaidTotals(data.days[0]).bonus'),500);assert.equal(JSON.stringify(h.run('data.reports')),reports);assert.equal(h.element('#sync-status').textContent,'Sheet synced');
 });
 
@@ -127,7 +128,7 @@ test('a missing Google reply offers a direct connection check without sending th
   assert.ok(dialog.includes('Retry sync'));assert.equal(h.context.writeCount,0);
   h.context.syncCommissionSheet=async()=>({ok:true,days:0,payments:0});
   await h.run('syncSheet()');assert.equal(h.element('#sync-status').textContent,'Sheet sync not confirmed');
-  h.context.syncCommissionSheet=async()=>({ok:true,days:1,payments:0});
+  h.context.syncCommissionSheet=async()=>({ok:true,days:1,labRows:1,payments:0});
   await h.run('syncSheet()');assert.equal(h.element('#sync-status').textContent,'Sheet synced');
 });
 test('empty or stale browser records cannot clear rows on the sheet',async()=>{

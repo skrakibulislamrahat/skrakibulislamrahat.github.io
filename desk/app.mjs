@@ -1,5 +1,6 @@
-import {TYPES,LAB_TYPES,LAB_MINUTES,DEFAULT_RATES,money,uid,localDate,duration,emptyLedger,newDay,totals,sumDays,running,validateLedger,markPaid,reopenReport,reportText,reportCSV,COMPANY_METHODS,companyBalance,upsertCompanyEntry,deleteCompanyEntry,companyReportText,PAY_PARTS,paymentId,hasPayment,isFullyPaid,unpaidTotals,sumUnpaid,paymentAllocations,reportTotals,BONUS_POLICIES,bonus,dayBonusPolicy,defaultBonusPolicy,applyDatedBonusRules,applySheetBonusPolicies} from './core.mjs?v=13';
-import {sheetConfig,commissionPayload,syncCommissionSheet} from './sheet-sync.mjs?v=13';
+import {previousMonth,usualShift,monthHTML,mountMonth} from './month.mjs?v=16';
+import {TYPES,LAB_TYPES,LAB_MINUTES,DEFAULT_RATES,money,uid,localDate,duration,emptyLedger,newDay,totals,sumDays,running,validateLedger,markPaid,reopenReport,reportText,reportCSV,COMPANY_METHODS,companyBalance,upsertCompanyEntry,deleteCompanyEntry,companyReportText,PAY_PARTS,paymentId,hasPayment,isFullyPaid,unpaidTotals,sumUnpaid,paymentAllocations,reportTotals,BONUS_POLICIES,bonus,dayBonusPolicy,defaultBonusPolicy,applyDatedBonusRules,applySheetBonusPolicies} from './core.mjs?v=16';
+import {sheetConfig,commissionPayload,syncCommissionSheet} from './sheet-sync.mjs?v=16';
 import {open,seal,newCipher} from './crypto.mjs';
 import {BrowserLedger,matchesPassword} from './local.mjs?v=14';
 
@@ -9,7 +10,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzJE0-ueS0qzBEt283GG5uyu0uZ1xneUa6oROkp_oJmb3lkcUieeABcxvXZH_hcuJ2NjQ/exec';
 const SHEET_SETTINGS_URL='https://script.google.com/u/0/home/projects/1NIQCT_H5U4enb3QiW0b0M-tV-PyyxPrvVWkL2B2GAoUT2BPUwpb0AeXk/settings';
 let data=null,api=null,cipher=null,revision=null,busy=false,dirty=false,view='today',date=localDate(),selected=new Set(),displayedDay=null,editingDay=null,currentReport=null;
-let noticeTimer;
+let noticeTimer,entryMonth=null;
 
 function notice(message,error=false) {
   clearTimeout(noticeTimer);$('#notice-text').textContent=message;$('#notice').classList.toggle('error',error);$('#notice').hidden=false;
@@ -131,10 +132,15 @@ function render() {
   $('#unpaid-count').textContent=data.days.filter(d=>!isFullyPaid(d)).length;
   for(const b of $$('[data-view]')) {if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
   selected=new Set([...selected].filter(id=>data.days.some(d=>d.id===id&&!isFullyPaid(d)&&!running(d))));
-  const renderers={today:renderToday,unpaid:renderUnpaid,history:renderHistory,settings:renderSettings};
+  const renderers={month:()=>monthHTML(data,entryMonth??=previousMonth()),today:renderToday,unpaid:renderUnpaid,history:renderHistory,settings:renderSettings};
   const importHelp=view==='today'&&!data.days.length&&!data.reports.length?
     '<section class="panel"><h2>Have previous hours?</h2><p class="muted">Before logging new shifts, <a href="https://github.com/skrakibulislamrahat/shift-ledger-data/blob/main/vault.json" target="_blank" rel="noopener noreferrer">download vault.json from GitHub ↗</a> and import it with your original desk password.</p><button data-action="restore">Import previous hours</button></section>':'';
-  $('#main').innerHTML=importHelp+renderers[view]();$('#company-note-layer').innerHTML=renderCompanyNote();document.title='Private desk';document.dispatchEvent(new CustomEvent('desk:render',{detail:{view}}));
+  $('#main').innerHTML=importHelp+renderers[view]();$('#company-note-layer').innerHTML=view==='month'?'':renderCompanyNote();
+  if(view==='month')mountMonth($('#month-form'),data,entryMonth,{
+    changeMonth:value=>{if(busy||!abandon())return false;dirty=false;entryMonth=value;render();return true;},
+    markDirty:()=>{dirty=true;},save:commit,alert:message=>notice(message,true)
+  });
+  document.title='Private desk';document.dispatchEvent(new CustomEvent('desk:render',{detail:{view}}));
 }
 function earningsRing(t) {
   const values=[t.wages,t.labPay,t.items,t.bonus],colors=['#c4f877','#78dcdf','#c3adff','#ffcc85'];
@@ -188,7 +194,7 @@ async function saveCompanyForm(form) {
   else showCompanyError($('#notice-text').textContent);
 }
 function renderToday() {
-  displayedDay=data.days.find(d=>d.date===date)||newDay(date,data.settings.rates,defaultBonusPolicy(data.settings));
+  displayedDay=data.days.find(d=>d.date===date)||newDay(date,data.settings.rates,usualShift(date).shop==='ifix'?'ifix':defaultBonusPolicy(data.settings));
   const day=displayedDay,t=totals(day,Date.now()),active=data.days.find(running),isToday=date===localDate();
   const unpaid=data.days.filter(d=>!isFullyPaid(d)),owed=sumUnpaid(unpaid),saved=data.days.some(d=>d.id===day.id);
   const clockText=active?'Clock out':isToday?'Clock in':'Add a shift';
@@ -247,7 +253,7 @@ function renderSettings() {
 
 function sheetSettingsPanel() {
   const linked=!!data.settings.sheetSync;
-  return '<section class="panel settings-panel sheet-panel"><p class="eyebrow">YOUR BOSS’S COMMISSION TRACKER</p><h2>One tap to your sheet.</h2><p class="muted">Sync all saved commission counts, daily sales, bonuses and commission payments.</p><p class="hint">'+(linked?'Connection saved. '+esc(data.settings.sheetSync.shop)+'.':'One-time connection needed before the first sync.')+'</p><div class="actions"><button class="primary" data-action="sheet-sync">Sync to sheet ↗</button><button data-action="sheet-setup">'+(linked?'Edit sheet connection':'Connect your sheet')+'</button>'+(linked?'<button data-action="sheet-disconnect">Disconnect</button>':'')+'</div></section>';
+  return '<section class="panel settings-panel sheet-panel"><p class="eyebrow">YOUR BOSS’S COMMISSION TRACKER</p><h2>One tap to your sheet.</h2><p class="muted">Sync daily item counts, sales, commissions and lab drop-offs and pickups. Hours and lab pay stay in your desk.</p><p class="hint">'+(linked?'Connection saved. '+esc(data.settings.sheetSync.shop)+'.':'One-time connection needed before the first sync.')+'</p><div class="actions"><button class="primary" data-action="sheet-sync">Sync to sheet ↗</button><button data-action="sheet-setup">'+(linked?'Edit sheet connection':'Connect your sheet')+'</button>'+(linked?'<button data-action="sheet-disconnect">Disconnect</button>':'')+'</div></section>';
 }
 function showSheetSetup() {
   if(!abandon())return;dirty=false;
@@ -280,12 +286,13 @@ async function syncSheet() {
   try {
     const result=await syncCommissionSheet(config,payload);
     if(result.days!==payload.days.length||result.payments!==payload.payments.length)throw Error('Google returned different row counts. Check the sheet before retrying.');
+    if(result.labRows!==payload.days.length)throw Error('Lab counts were not confirmed. Check the sheet connection before retrying.');
     if(result.bonusPolicies?.length) {
       setBusy(false);
       const saved=await commit(next=>applySheetBonusPolicies(next,result.bonusPolicies),{message:'Sheet shop rules saved to your desk.'});
       if(!saved){$('#sync-status').textContent='Sheet synced • desk save pending';return;}
     }
-    setBusy(false);$('#modal').close();$('#sync-status').textContent='Sheet synced';notice('Sheet confirmed: '+result.days+' commission workdays and '+result.payments+' commission payment rows synced.');
+    setBusy(false);$('#modal').close();$('#sync-status').textContent='Sheet synced';notice('Sheet confirmed: '+result.days+' workdays with lab counts and '+result.payments+' commission payment rows synced.');
   }catch(error){
     setBusy(false);$('#sync-status').textContent='Sheet sync not confirmed';
     if(error.message.startsWith('Sync not confirmed.')){$('#notice').hidden=true;showSyncRecovery(config,payload);return;}
@@ -308,7 +315,7 @@ function editDay(id=null) {
   if(!abandon())return;dirty=false;
   const existing=data.days.find(d=>d.id===id);
   if(existing&&hasPayment(existing)){notice('Reopen this day’s saved payments before editing it.',true);return;}
-  editingDay=structuredClone(existing||(displayedDay?.id===id?displayedDay:newDay(localDate(),data.settings.rates,defaultBonusPolicy(data.settings))));
+  editingDay=structuredClone(existing||(displayedDay?.id===id?displayedDay:newDay(localDate(),data.settings.rates,usualShift(localDate()).shop==='ifix'?'ifix':defaultBonusPolicy(data.settings))));
   const d=editingDay;
   showModal('EDIT WORKDAY','<h2>Make it accurate.</h2><p class="hint">All times use this device’s local time zone: '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+'.</p><form id="edit-form"><label for="edit-date">Work date</label><input id="edit-date" name="date" type="date" value="'+d.date+'" required>'+bonusPolicyField(dayBonusPolicy(d),'edit')+'<label for="edit-sales">Daily sales ($)</label><input id="edit-sales" name="sales" type="number" min="0" max="1000000" step="0.01" value="'+(d.sales/100).toFixed(2)+'" required>'+counters(d,'edit-')+labCounters(d,'edit-')+'<section class="edit-shifts"><div class="section-row"><h3>Hours & unpaid breaks</h3><button type="button" data-action="add-shift">+ Add shift</button></div><div id="shift-list">'+d.shifts.map(shiftRow).join('')+'</div><p class="hint shift-help">Leave End blank only for a shift that is still running. Overnight work stays on this work date.</p></section><label for="edit-note">Notes</label><textarea id="edit-note" name="note" maxlength="4000">'+esc(d.note)+'</textarea><details><summary>Pay rates for this day</summary>'+rateFields(d.rates)+'</details><div class="modal-actions">'+(existing?'<button type="button" class="danger" data-action="delete-day" data-id="'+d.id+'">Delete day</button>':'')+'<button type="button" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save workday</button></div></form>');
 }
@@ -437,7 +444,7 @@ async function handleAction(action,element) {
       await commit(next=>{
         if(next.days.some(running))throw Error('A shift is already running.');
         let day=next.days.find(d=>d.date===localDate());
-        if(!day){day=newDay(localDate(),next.settings.rates,defaultBonusPolicy(next.settings));next.days.push(day);}
+        if(!day){day=newDay(localDate(),next.settings.rates,usualShift(localDate()).shop==='ifix'?'ifix':defaultBonusPolicy(next.settings));next.days.push(day);}
         if(hasPayment(day))throw Error('Today has a saved payment. Reopen its payments to add more work.');
         day.shifts.push({id:uid(),start:new Date().toISOString(),end:null,breakMinutes:0});
       },{message:'Clocked in. You can close the page; your start time is saved.'});
@@ -447,8 +454,9 @@ async function handleAction(action,element) {
     case 'day-bonus-rule':editBonusRule(element.dataset.id);break;
     case 'new-day':editDay();break;
     case 'add-shift':{
-      const start=$('#edit-date').value+'T09:00';
-      $('#shift-list').insertAdjacentHTML('beforeend',shiftRow({id:uid(),start:new Date(start).toISOString(),end:new Date($('#edit-date').value+'T17:00').toISOString(),breakMinutes:0}));dirty=true;break;
+      const shiftDate=$('#edit-date').value,usual=usualShift(shiftDate);
+      const start=shiftDate+'T'+usual.start;
+      $('#shift-list').insertAdjacentHTML('beforeend',shiftRow({id:uid(),start:new Date(start).toISOString(),end:new Date(shiftDate+'T'+usual.end).toISOString(),breakMinutes:0}));dirty=true;break;
     }
     case 'remove-shift':element.closest('.shift-row').remove();dirty=true;break;
     case 'delete-day':
@@ -465,7 +473,7 @@ async function handleAction(action,element) {
       try {await navigator.clipboard.writeText($('#sheet-key').value);notice('Connection key copied. Paste it into the DESK_KEY script property.');}
       catch {notice('Copy is unavailable here. Select the connection key field and copy it manually.',true);}break;
     case 'sheet-download-script':{
-      const response=await fetch('./commission-sync.gs?v=13');if(!response.ok)throw Error('Could not load the connection script. Please try again.');
+      const response=await fetch('./commission-sync.gs?v=16');if(!response.ok)throw Error('Could not load the connection script. Please try again.');
       download(await response.text(),'Private-Desk-Commission-Sync.gs','text/plain;charset=utf-8');break;
     }
     case 'sheet-disconnect':
@@ -500,7 +508,7 @@ document.addEventListener('click',async event=>{
   }catch(e){notice(e.message,true);}
 });
 document.addEventListener('submit',async event=>{
-  const form=event.target;if(form.id==='restore-form')return;
+  const form=event.target;if(form.id==='restore-form'||form.id==='month-form')return;
   event.preventDefault();if(busy)return;
   try {
     if(form.id==='unlock-form')return await connect(form);
