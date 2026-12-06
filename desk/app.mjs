@@ -1,4 +1,4 @@
-import {previousMonth,usualShift,monthHTML,mountMonth} from './month.mjs?v=16';
+import {previousMonth,usualShift,monthHTML,mountMonth} from './month.mjs?v=17';
 import {TYPES,LAB_TYPES,LAB_MINUTES,DEFAULT_RATES,money,uid,localDate,duration,emptyLedger,newDay,totals,sumDays,running,validateLedger,markPaid,reopenReport,reportText,reportCSV,COMPANY_METHODS,companyBalance,upsertCompanyEntry,deleteCompanyEntry,companyReportText,PAY_PARTS,paymentId,hasPayment,isFullyPaid,unpaidTotals,sumUnpaid,paymentAllocations,reportTotals,BONUS_POLICIES,bonus,dayBonusPolicy,defaultBonusPolicy,applyDatedBonusRules,applySheetBonusPolicies} from './core.mjs?v=16';
 import {sheetConfig,commissionPayload,syncCommissionSheet} from './sheet-sync.mjs?v=16';
 import {open,seal,newCipher} from './crypto.mjs';

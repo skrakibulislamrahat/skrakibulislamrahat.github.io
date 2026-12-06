@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthRows,monthHTML,previousMonth,buildDay,saveMonthDays,addReceipt,receiptValues} from './month.mjs';
+import {monthRows,monthHTML,previousMonth,buildDay,saveMonthDays,tallyStep,tallyValues} from './month.mjs';
 import {emptyLedger,sumDays,validateLedger,totals,markPaid,DEFAULT_RATES} from './core.mjs';
 import {commissionPayload} from './sheet-sync.mjs';
 
@@ -23,11 +23,10 @@ test('November 2026 has the expected 22 shifts and eight days off',()=>{
   assert.deepEqual(payload.days.filter(d=>d.shop==='iFixandRepair').map(d=>d.date.slice(-2)),['02','09','16','23','30']);
   assert.equal(payload.days.length,22);assert.equal(payload.payments.length,0);
 });
-test('editing saved receipts keeps hours, notes, rates and ids intact and avoids duplicates',()=>{
+test('editing saved tallies keeps hours, notes, rates and ids intact and avoids duplicates',()=>{
   const data=emptyLedger(),day=make(nov(data)[1]);day.rates.hour=1200;day.note='Original';day.labTrips.pickup=2;
   data.days.push(day);const row=nov(data)[1];
-  const first=receiptValues({sales:'800.99',repair:1,pickup:2}),second=receiptValues({sales:'199.01',case:2,device:1,dropoff:1});
-  const merged=addReceipt(first,second);assert.equal(merged.sales,100000);
+  const merged=tallyValues({sales:'1000',repair:1,case:2,device:1,pickup:2,dropoff:1});assert.equal(merged.sales,100000);
   const edited=make({...row,...merged});assert.equal(totals(edited).bonus,500);assert.equal(totals(edited).items,550);
   saveMonthDays(data,[edited]);validateLedger(data);assert.equal(data.days.length,1);
   assert.equal(edited.id,day.id);assert.equal(edited.rates.hour,1200);assert.equal(edited.note,'Original');
@@ -35,7 +34,7 @@ test('editing saved receipts keeps hours, notes, rates and ids intact and avoids
   const exception=make({...nov(data)[1],shop:'dayton',start:'11:30',end:'17:00',breakMinutes:30});
   assert.equal(totals(exception).minutes,300);assert.equal(exception.bonusPolicy,'dayton');
   assert.throws(()=>make({...row,start:'21:00'}));assert.throws(()=>make({...row,breakMinutes:620}));
-  assert.throws(()=>receiptValues({case:1.5}));assert.throws(()=>receiptValues({sales:'-1'}));assert.throws(()=>receiptValues({sales:'1.123'}));
+  assert.throws(()=>tallyValues({case:1.5}));assert.throws(()=>tallyValues({sales:'-1'}));assert.throws(()=>tallyValues({sales:'1.123'}));
 });
 test('paid, active and future shifts stay protected, and off days can be overridden',()=>{
   const data=emptyLedger();data.scheduleOff=['2026-11-02'];assert.equal(nov(data)[1].off,true);
@@ -45,4 +44,14 @@ test('paid, active and future shifts stay protected, and off days can be overrid
   assert.ok(monthRows(data,'2026-12','2026-12-06')[5].locked);
   assert.equal(monthRows(data,'2028-02','2028-03-01').length,29);
   assert.match(monthHTML(data,'2026-11'),/November 2026/);
+});
+
+test('manual tally buttons add and subtract one unit per category without negative counts',()=>{
+  assert.equal(tallyStep(0,-1),0);assert.equal(tallyStep('7',1),8);assert.equal(tallyStep(8,-1),7);
+  assert.equal(tallyStep(100000,1),100000);
+  const html=monthHTML(emptyLedger(),'2026-11');
+  assert.doesNotMatch(html,/Add receipt|\+ Receipt/);
+  for(const name of ['Phone fixes','Device sales','Laptop / console','Cases','Other items','Lab drop-offs','Lab pickups']){
+    for(const direction of ['Add','Subtract'])assert.ok(html.includes(direction+' one '+name+' Mon, Nov 2'));
+  }
 });

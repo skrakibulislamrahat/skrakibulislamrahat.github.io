@@ -14,8 +14,8 @@ export function previousMonth(today=localDate()) {
 const timeOf=iso=>new Date(iso).toTimeString().slice(0,5);
 const title=date=>new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'});
 const keys=TYPES.map(([key])=>key);
-const labels=['Phone fixes','Cases','Other','Device sales','Laptop / console','Lab drop-offs','Lab pickups'];
-const numeric=['sales',...keys,'dropoff','pickup'];
+const labels=['Phone fixes','Cases','Other items','Device sales','Laptop / console','Lab drop-offs','Lab pickups'];
+
 
 export function monthRows(ledger,month,today=localDate()){
   if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(month))throw Error('Choose a valid month.');
@@ -39,17 +39,13 @@ function whole(value,max,label){
   if(!Number.isSafeInteger(n)||n<0||n>max)throw Error('Check '+label+'.');
   return n;
 }
-export function receiptValues(values){
+export function tallyValues(values){
   const amount=String(values.sales??'').trim();
   if(amount&&!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(amount))throw Error('Use dollars and cents for sales.');
   return {labTrips:{dropoff:whole(values.dropoff??0,100000,'lab drop-offs'),pickup:whole(values.pickup??0,100000,'lab pickups')},sales:whole(Math.round(Number(amount)*100),100000000,'sales'),
     counts:Object.fromEntries(keys.map(k=>[k,whole(values[k]??0,100000,'item counts')]))};
 }
-export function addReceipt(base,receipt){
-  if(!receipt.sales&&!receipt.labTrips.dropoff&&!receipt.labTrips.pickup&&!keys.some(k=>receipt.counts[k]))throw Error('Enter a sale or an item first.');
-  return {labTrips:{dropoff:whole(base.labTrips.dropoff+receipt.labTrips.dropoff,100000,'lab drop-offs'),pickup:whole(base.labTrips.pickup+receipt.labTrips.pickup,100000,'lab pickups')},sales:whole(base.sales+receipt.sales,100000000,'sales'),
-    counts:Object.fromEntries(keys.map(k=>[k,whole(base.counts[k]+receipt.counts[k],100000,'item counts')]))};
-}
+
 
 export function buildDay(row,rates){
   if(row.locked||row.off||row.saved&&(hasPayment(row.saved)||running(row.saved)||row.saved.shifts.length>1))throw Error('This date is unavailable.');
@@ -80,14 +76,17 @@ export function saveMonthDays(next,days){
   }
 }
 
-function numberBox(k,label,value,receipt=false){
-  const sales=k==='sales';
-  return '<input type="number" inputmode="'+(sales?'decimal':'numeric')+'" min="0" max="'+(sales?'1000000':'100000')+'" step="'+(sales?'0.01':'1')+'" placeholder="'+(sales?'0.00':'0')+'" aria-label="'+label+'" '+(receipt?'data-add':'data-field')+'="'+k+'" value="'+(value?(sales?(value/100).toFixed(2):value):'')+'">';
+export function tallyStep(value,delta){
+  return Math.min(100000,Math.max(0,whole(value,100000,'item counts')+delta));
 }
-function amountFields(r,receipt=false){
-  return numeric.map((k,i)=>{
-    const label=i?labels[i-1]:'Sales ($)';
-    return '<label><span>'+label+'</span>'+numberBox(k,(receipt?'Receipt ':'')+label+' '+title(r.date),receipt?0:i?(r.counts[k]??r.labTrips[k]):r.sales,receipt)+'</label>';
+function tallyFields(r){
+  const name=title(r.date);
+  return [...keys,'dropoff','pickup'].map((k,i)=>{
+    const value=r.counts[k]??r.labTrips[k],label=labels[i],desc=label+' '+name;
+    return '<div class="me-counter'+(i>=5?' me-lab':'')+'"><label for="tally-'+r.date+'-'+k+'">'+label+'</label>'+
+      '<div class="me-stepper"><button type="button" data-me="minus" aria-label="Subtract one '+desc+'">−</button>'+
+      '<input id="tally-'+r.date+'-'+k+'" type="number" inputmode="numeric" min="0" max="100000" step="1" aria-label="'+desc+'" data-field="'+k+'" value="'+value+'">'+
+      '<button type="button" data-me="plus" aria-label="Add one '+desc+'">+</button></div></div>';
   }).join('');
 }
 function rowHTML(r){
@@ -102,46 +101,43 @@ function rowHTML(r){
   }).join('');
   return '<section class="me-row" data-date="'+r.date+'" aria-label="'+name+'">'+
     '<div class="me-rest"'+(r.off?'':' hidden')+'>'+left+'<span>Off</span><button type="button" data-me="on" aria-label="Add shift '+name+'">+ Add shift</button></div>'+
-    '<div class="me-line"'+(r.off?' hidden':'')+'>'+left+shop+clock+amountFields(r)+
-    '<div class="me-comm"><small>Commission</small><strong data-pay></strong><small data-state>'+(r.saved?'Saved':'Suggested')+'</small></div>'+
-    '<div class="me-actions"><button type="button" data-me="receipt" aria-expanded="false" aria-label="Receipts '+name+'">+ Receipt</button>'+
+    '<div class="me-line"'+(r.off?' hidden':'')+'><div class="me-info">'+left+shop+clock+
+    '<label><span>Daily sales ($)</span><input type="number" inputmode="decimal" aria-label="Daily sales '+name+'" step="0.01" min="0" max="1000000" placeholder="0.00" data-field="sales" value="'+(r.sales?(r.sales/100).toFixed(2):'')+'"></label>'+
+    '<div class="me-comm"><small>Commission</small><strong data-pay></strong><small data-bonus></small></div>'+
+    '<div class="me-actions"><small data-state>'+(r.saved?'Saved':'Suggested')+'</small>'+
     (r.saved?'':'<button type="button" data-me="off" aria-label="Mark '+name+' off">Off</button>')+'</div></div>'+
-    '<div class="me-receipts" hidden></div></section>';
+    '<div class="me-tallies">'+tallyFields(r)+'</div></div></section>';
 }
 export function monthHTML(ledger,month){
   const rows=monthRows(ledger,month);
   const name=new Date(month+'-01T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
   return '<div class="page-head me-head"><div><p class="eyebrow">MONTHLY ENTRY</p><h1>'+name+'</h1>'+
-    '<p class="muted">Type daily totals or use <b>+ Receipt</b> to add each sale. Press Enter to move down a column.</p></div>'+
+    '<p class="muted">Tap + or − as you go. You can also type a count. Enter the day’s sales total once for the bonus.</p></div>'+
     '<label>Work month<input type="month" id="me-month" min="2000-01" max="'+localDate().slice(0,7)+'" value="'+month+'"></label></div>'+
     '<form id="month-form" autocomplete="off" novalidate><div class="me-summary"><div><strong id="me-hours"></strong><span id="me-income"></span></div>'+
     '<label><input type="checkbox" id="me-hide"> Hide days off</label></div>'+
-    '<div class="me-table"><div class="me-line me-labels" aria-hidden="true">'+
-    ['Date','Shop','Start','End','Break (min)','Sales ($)',...labels,'Commission',''].map(label=>'<span>'+label+'</span>').join('')+'</div>'+
-    rows.map(rowHTML).join('')+'</div>'+
+    '<div class="me-table">'+rows.map(rowHTML).join('')+'</div>'+
     '<div class="me-dock"><div><strong id="me-status"></strong><small>Suggested shifts stay out of your pay and sheet until saved.</small></div>'+
     '<div><button type="button" data-me="edited">Save edits</button><button type="submit" class="primary" id="me-save">Save month</button></div></div></form>';
 }
 
 export function mountMonth(form,ledger,month,{changeMonth,markDirty,save,alert}){
   const rows=new Map(monthRows(ledger,month).map(row=>[row.date,row]));
-  const edits=new Set(),undo=new Map(),all=[...form.querySelectorAll('.me-row')];
+  const edits=new Set(),all=[...form.querySelectorAll('.me-row')];
   const get=el=>rows.get(el.dataset.date);
   const input=(el,key)=>el.querySelector('[data-field="'+key+'"]');
-  const drawer=el=>el.querySelector('.me-receipts');
-  const hasReceipt=el=>[...el.querySelectorAll('[data-add]')].some(i=>i.value!==''||i.validity.badInput);
   const changed=el=>{edits.add(el.dataset.date);markDirty();};
-  const fields=(el,add=false)=>{
+  const fields=el=>{
     const values={};
-    for(const field of el.querySelectorAll(add?'[data-add]':'[data-field]')){
+    for(const field of el.querySelectorAll('[data-field]')){
       if(!field.validity.valid)throw Error('Check the highlighted amount or count.');
-      values[add?field.dataset.add:field.dataset.field]=field.value;
+      values[field.dataset.field]=field.value;
     }
     return values;
   };
   const read=el=>{
     const values=fields(el);
-    return buildDay({...get(el),...values,...receiptValues(values)},ledger.settings.rates);
+    return buildDay({...get(el),...values,...tallyValues(values)},ledger.settings.rates);
   };
   function update(){
     let days=0,minutes=0,commission=0,pending=0,invalid=0,trips=0;
@@ -159,52 +155,21 @@ export function mountMonth(form,ledger,month,{changeMonth,markDirty,save,alert})
       try{
         const t=totals(read(el));days++;minutes+=t.minutes;trips+=t.labDropoffs+t.labPickups;commission+=t.items+t.bonus;
         pay.textContent=money(t.items+t.bonus);
-      }catch{invalid++;pay.textContent='Check row';}
+        el.querySelector('[data-bonus]').textContent=t.bonus?money(t.bonus)+' bonus incl.':'';
+      }catch{invalid++;pay.textContent='Check row';el.querySelector('[data-bonus]').textContent='';}
     }
     form.querySelector('#me-hours').textContent=days+' workdays · '+duration(minutes);
-    form.querySelector('#me-income').textContent=money(commission)+' commission incl. bonuses · '+trips+' lab trips ('+duration(trips*30)+' extra)';
+    form.querySelector('#me-income').textContent=money(commission)+' commission incl. bonuses · '+trips+(trips===1?' lab trip (':' lab trips (')+duration(trips*30)+' extra)';
     const n=edits.size;
     form.querySelector('#me-status').textContent=invalid?'Check '+invalid+' date(s)':n?n+' edited '+(n===1?'date':'dates'):'Review the schedule before saving';
     const single=form.querySelector('[data-me="edited"]'),bulk=form.querySelector('#me-save');
     single.disabled=!n;single.textContent=n?'Save edits ('+n+')':'Save edits';
     bulk.disabled=!pending&&!n;bulk.textContent=pending?'Save all '+pending+' '+(pending===1?'day':'days'):'Save schedule';
   }
-  function put(el,values){
-    input(el,'sales').value=(values.sales/100).toFixed(2);
-    for(const k of [...keys,'dropoff','pickup'])input(el,k).value=(values.counts[k]??values.labTrips[k])||'';
-    changed(el);update();
-  }
-  function receipt(el,action){
-    const box=drawer(el),r=get(el);
-    if(action==='receipt'){
-      if(!box.hidden&&hasReceipt(el))throw Error('Add or clear this receipt first.');
-      box.hidden=!box.hidden;
-      el.querySelector('[data-me="receipt"]').setAttribute('aria-expanded',String(!box.hidden));
-      if(box.hidden)return;
-      box.innerHTML='<div class="me-add-heading"><b>'+title(r.date)+'</b><small data-activity>Enter one receipt at a time.</small></div>'+
-        amountFields(r,true)+'<div class="me-receipt-actions"><button type="button" data-me="add" class="primary">Add receipt</button>'+
-        '<button type="button" data-me="undo">Undo</button><button type="button" data-me="clear">Clear</button></div>';
-    }
-    const stack=undo.get(r.date)||[];
-    if(action==='add'){
-      const before=receiptValues(fields(el)),item=receiptValues(fields(box,true));
-      const after=addReceipt(before,item);
-      stack.push(before);undo.set(r.date,stack);put(el,after);
-      box.querySelector('[data-activity]').textContent='Added '+money(item.sales)+' · '+stack.length+' added this session';
-    }
-    if(action==='undo'){
-      if(!stack.length)return;
-      put(el,stack.pop());box.querySelector('[data-activity]').textContent='Last addition undone.';
-    }
-    if(action==='clear'||action==='add')for(const i of box.querySelectorAll('[data-add]'))i.value='';
-    box.querySelector('[data-me="undo"]').disabled=!stack.length;
-    box.querySelector('[data-add="sales"]').focus();
-  }
   async function submit(onlyEdits){
     const days=[],offChanges=[];
     for(const el of all){
       const r=get(el),edited=edits.has(r.date);
-      if(hasReceipt(el)){drawer(el).querySelector('input').focus();alert('Add or clear the pending receipt on '+title(r.date)+'.');return;}
       if(!edited&&(onlyEdits||r.saved))continue;
       if(!r.saved&&edited)offChanges.push([r.date,r.off]);
       if(r.off)continue;
@@ -229,14 +194,7 @@ export function mountMonth(form,ledger,month,{changeMonth,markDirty,save,alert})
   form.addEventListener('input',e=>{
     const el=e.target.closest('.me-row');
     if(!el)return;
-    if(e.target.dataset.add){markDirty();return;}
-    if(e.target.dataset.field){
-      if(numeric.includes(e.target.dataset.field)){
-        undo.delete(el.dataset.date);
-        const button=el.querySelector('[data-me="undo"]');if(button)button.disabled=true;
-      }
-      changed(el);update();
-    }
+    if(e.target.dataset.field){changed(el);update();}
   });
   form.addEventListener('change',e=>{
     if(e.target.id==='me-hide')form.classList.toggle('me-hide',e.target.checked);
@@ -248,19 +206,22 @@ export function mountMonth(form,ledger,month,{changeMonth,markDirty,save,alert})
     const el=e.target.closest('.me-row'),r=get(el);
     try{
       if(action==='off'||action==='on'){
-        if(action==='off'&&(hasReceipt(el)||edits.has(r.date))&&!confirm('Skip '+title(r.date)+' and leave its unsaved entries out of the ledger?'))return;
+        if(action==='off'&&edits.has(r.date)&&!confirm('Skip '+title(r.date)+' and leave its unsaved entries out of the ledger?'))return;
         r.off=action==='off';el.querySelector('.me-line').hidden=r.off;el.querySelector('.me-rest').hidden=!r.off;
-        if(r.off){drawer(el).hidden=true;el.querySelector('[data-me="receipt"]').setAttribute('aria-expanded','false');for(const i of el.querySelectorAll('[data-add]'))i.value='';}
         changed(el);update();return;
       }
-      receipt(el,action);
+      if(action==='plus'||action==='minus'){
+        const field=e.target.closest('.me-stepper').querySelector('input');
+        const next=tallyStep(field.value,action==='plus'?1:-1);
+        if(next===Number(field.value)&&field.value!=='')return;
+        field.value=next;changed(el);update();
+      }
     }catch(err){alert(err.message);}
   });
   form.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
     e.preventDefault();
     const el=e.target.closest('.me-row');if(!el)return;
-    if(e.target.dataset.add){el.querySelector('[data-me="add"]').click();return;}
     const next=all.slice(all.indexOf(el)+1).find(row=>!get(row).off);
     if(next){const field=input(next,e.target.dataset.field);field.focus();if(field.type==='number')field.select();}
   });

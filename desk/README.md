@@ -20,8 +20,8 @@ is 10 am–8 pm, except Wednesdays (10 am–2 pm) and Sundays (11 am–5 pm).
 Tuesdays and Thursdays are off. Adjust the shop, times and unpaid break before
 saving. Use **+ Add shift** on an off day or **Off** on a suggested shift.
 
-Type the daily totals or use **+ Receipt** to add individual receipts to the
-current row. **Undo** reverses an addition before saving. Press Enter in a daily
+Use **+** and **−** beside each category as you read receipts, or type the count directly.
+Enter the daily sales total once for the shop bonus. Press Enter in a daily
 field to move to the next workday. **Save edits** only saves changed dates.
 **Save all** includes every remaining suggested shift, even days without sales.
 The desk leaves paid, active, overnight, and split shifts out of bulk edits.
