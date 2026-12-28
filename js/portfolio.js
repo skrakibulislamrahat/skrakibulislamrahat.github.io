@@ -23,7 +23,7 @@
       document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
       toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
       toggle.title = toggle.getAttribute('aria-label');
-      $('meta[name="theme-color"]').content = dark ? '#0a1518' : '#f6f7f1';
+      $('meta[name="theme-color"]').content = dark ? '#101c1b' : '#f7f5ee';
     }
     toggle.addEventListener('click', () => {
       choice = document.documentElement.dataset.appearance === 'dark' ? 'light' : 'dark';
@@ -33,37 +33,6 @@
     system.addEventListener('change', apply);
     apply();
   }
-
-  function setupComparison() {
-    const replay = $('#replay-crop');
-    const overlay = $('.crop-overlay');
-    const caption = $('#crop-window').nextElementSibling;
-    let sweep;
-    function reset() {
-      if (sweep) sweep.cancel();
-      sweep = undefined;
-      caption.textContent = 'Cropped';
-    }
-    function syncPreference() {
-      reset();
-      replay.hidden = !canMove() || !overlay.animate;
-    }
-    replay.addEventListener('click', () => {
-      reset();
-      caption.textContent = 'Original → cropped';
-      sweep = overlay.animate([
-        { opacity: 1, clipPath: 'inset(0)' },
-        { opacity: 1, clipPath: 'inset(0)', offset: .32 },
-        { opacity: 1, clipPath: 'inset(0 0 0 100%)' }
-      ], { duration: 1750, easing: 'ease-in-out' });
-      sweep.onfinish = reset;
-    });
-    motion.addEventListener('change', syncPreference);
-    document.addEventListener('portfolio:motionchange', syncPreference);
-    document.addEventListener('portfolio:workbenchchange', reset);
-    syncPreference();
-  }
-
 
   // Keep one map instance so its selected theme and orientation survive a move.
   function setupWorkbench() {
@@ -100,6 +69,12 @@
         choose(event.key === 'End' || (event.key !== 'Home' && index === 0), true);
       });
     });
+    const noiseLink = $('.noise-invitation');
+    noiseLink.addEventListener('click', () => {
+      choose(false);
+      document.dispatchEvent(new CustomEvent('retina:noise-example'));
+      requestAnimationFrame(() => document.getElementById('noise-test')?.scrollIntoView({block:'center'}));
+    });
     function openMap() {
       choose(true);
       $('#workbench').scrollIntoView({block:'start'});
@@ -112,7 +87,7 @@
     });
     window.addEventListener('hashchange', () => {
       if (location.hash === '#research-map') openMap();
-      else if (location.hash === '#workbench') choose(false);
+      else if (location.hash === '#workbench' || location.hash === '#noise-test') choose(false);
     });
     choose(location.hash === '#research-map');
     if (location.hash === '#research-map') requestAnimationFrame(openMap);
@@ -222,12 +197,17 @@
     const filters = ['All', ...Object.keys(data.publications).filter(group => data.publications[group].length)];
     const toolbar = $('#publicationFilters');
     const showMore = $('#showPublications');
+    const search = $('#paper-search');
     let current = 'All';
     let expanded = false;
     toolbar.innerHTML = filters.map(group => `<button type="button" data-filter="${esc(group)}">${esc(labels[group] || group)}</button>`).join('');
     function draw() {
-      const matching = current === 'All' ? entries : entries.filter(p => p.group === current);
-      const shown = expanded ? matching : matching.slice(0,5);
+      const words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const matching = entries.filter(paper => {
+        const description = [paper.title, paper.venue, paper.year].join(' ').toLocaleLowerCase();
+        return (current === 'All' || paper.group === current) && words.every(word => description.includes(word));
+      });
+      const shown = expanded || words.length ? matching : matching.slice(0,5);
       $('#publicationList').innerHTML = shown.map(paper => {
         const destination = paper.links?.[0];
         const supplemental = destination?.label === 'Research materials';
@@ -237,8 +217,9 @@
         const resources = supplemental ? ` · ${link(destination.url, 'Research materials')}` : '';
         return `<article class="publication-row"><span class="publication-year">${esc(paper.year)}</span><div>${status}<h3>${title}</h3><p>${esc(paper.venue)}${resources}</p></div>${arrow}</article>`;
       }).join('');
+      if (!matching.length) $('#publicationList').innerHTML = '<p class="no-papers">No publications match this search.</p>';
       $('#publicationCount').textContent = `${shown.length} of ${matching.length} entries`;
-      showMore.hidden = matching.length <= 5;
+      showMore.hidden = matching.length <= 5 || words.length > 0;
       showMore.setAttribute('aria-expanded', String(expanded));
       showMore.textContent = expanded ? 'Show fewer ↑' : `View all ${matching.length} entries ↓`;
       toolbar.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === current)));
@@ -250,6 +231,7 @@
       expanded = false;
       draw();
     });
+    search.addEventListener('input', () => { expanded = false; draw(); });
     showMore.addEventListener('click', () => { expanded = !expanded; draw(); });
     draw();
   }
@@ -270,7 +252,6 @@
 
   document.addEventListener('DOMContentLoaded', setupWorkbench, {once:true});
   setupAppearance();
-  setupComparison();
   setupNavigation();
   if (!data) return;
   renderProjects();

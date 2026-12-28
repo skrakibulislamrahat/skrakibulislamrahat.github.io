@@ -1,291 +1,200 @@
-/* Four navigable illustrations of questions from Rahat's research. */
+/* A visual index. Each route groups studies that use the same imaging modality. */
 (() => {
   'use strict';
   const root = document.getElementById('research-map');
   if (!root) return;
 
-  const topics = [
-    { label: 'Image artifacts', form: 'field', question: 'Does the border change the prediction?',
-      detail: 'I edited the background while keeping the visible retina fixed, then tested the models on a second dataset.',
-      source: 'Read the cropping experiment', url: 'https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts#results' },
-    { label: 'Dataset shift', form: 'shift', question: 'Does the same label mean the same thing?',
-      detail: 'I compared pneumonia and lung-opacity tasks across Kaggle, RSNA, and CheXpert to track changes in high-confidence errors.',
-      source: 'Explore the transfer results', url: 'https://github.com/skrakibulislamrahat/semantic-shift-chest-xray/blob/main/RESULTS.md' },
-    { label: 'Calibration', form: 'confidence', question: 'Can a model trust its own confidence?',
-      detail: 'I tested how retinal classifier probabilities transfer to Messidor-2 and how much a small labeled sample can recalibrate them.',
-      source: 'Read the calibration paper', url: 'https://doi.org/10.1007/s44163-026-02520-5' },
-    { label: 'Knowledge graphs', form: 'graph', question: 'What evidence supports a retinal finding?',
-      detail: 'My ontology connects images, findings and assessments. I checked it with 15 questions over four IDRiD images.',
-      source: 'Explore the ontology queries', url: 'https://github.com/skrakibulislamrahat/retinal-knowledge-engineering/blob/main/validation/Retinal_Validation.md' }
+  const repo = 'https://github.com/skrakibulislamrahat/';
+  const studies = [
+    {
+      label: 'Frame cropping', field: 'Retinal imaging', x: 24, y: 18,
+      branch: 'M299 103C251 99 222 45 144 52',
+      question: 'What does the border change?',
+      value: '49.4%', measure: 'less response to background edits',
+      result: 'Training EfficientNet-B0 on cropped images reduced its sensitivity to APTOS background edits. On Messidor-2, ROC-AUC fell from 0.6118 to 0.5722.',
+      link: 'See the experiment', url: repo + 'Exposing_Dataset_Artifacts#results'
+    },
+    {
+      label: 'Calibration', field: 'Retinal imaging', x: 73, y: 17,
+      branch: 'M299 103C348 104 377 50 438 49',
+      question: 'How far do 200 labels go?',
+      value: '0.061', measure: 'expected calibration error',
+      result: 'With 200 labeled Messidor-2 images, beta calibration reached an equal-mass ECE15 of 0.061. Temperature scaling reached 0.085 at the same sample size.',
+      link: 'Read the paper', url: 'https://doi.org/10.1007/s44163-026-02520-5'
+    },
+    {
+      label: 'Retinal ontology', field: 'Retinal imaging', x: 26, y: 49,
+      branch: 'M299 103C243 89 235 146 156 142',
+      question: 'Can a finding be traced to its image?',
+      value: '15 / 15', measure: 'queries agreed across exports',
+      result: 'I encoded four findings for each of four IDRiD images. The OWL and Turtle exports returned the same answers to all 15 SPARQL queries.',
+      link: 'Inspect the queries', url: repo + 'retinal-knowledge-engineering/blob/main/validation/Retinal_Validation.md'
+    },
+    {
+      label: 'Compact models', field: 'Retinal imaging', x: 74, y: 47,
+      branch: 'M299 103C353 88 376 145 444 136',
+      question: 'How close are three compact models?',
+      value: '0.9847', measure: 'MobileNetV2 mean AUROC',
+      result: 'Across five internal folds, MobileNetV2 had the highest mean AUROC. None of the three pairwise McNemar tests reached statistical significance.',
+      link: 'Compare the models', url: repo + 'Lightweight_DR_Detection_Models/blob/main/RESULTS.md'
+    },
+    {
+      label: 'Label transfer', field: 'Chest X-ray', x: 23, y: 79,
+      branch: 'M300 244C243 263 214 209 138 229',
+      question: 'Does a pneumonia label travel?',
+      value: '0.690', measure: 'cross-dataset AUROC',
+      result: 'A model trained on Kaggle pneumonia and evaluated on CheXpert pneumonia scored 0.690 AUROC. Balanced accuracy on that transfer was 0.574.',
+      link: 'See the transfer results', url: repo + 'semantic-shift-chest-xray/blob/main/RESULTS.md'
+    },
+    {
+      label: 'Threshold transfer', field: 'Chest X-ray', x: 72, y: 81,
+      branch: 'M300 244C349 227 367 214 432 235',
+      question: 'How many X-rays cross the threshold?',
+      value: '960 vs 348', measure: 'images flagged per 1,000',
+      result: 'On the same CheXpert lung-opacity benchmark, a threshold learned on Kaggle flagged 960 images per 1,000. An RSNA threshold flagged 348.',
+      link: 'Read the paper', url: 'https://doi.org/10.7759/cureus.119832'
+    }
   ];
 
-  root.innerHTML = `
-    <div class="rm-stage">
-      <svg viewBox="0 0 400 222" role="img" tabindex="0" aria-label="Rotatable illustration of image artifacts" aria-describedby="rm-instructions">
-        <defs>
-          <radialGradient id="rm-halo"><stop stop-color="var(--rm-glow)" stop-opacity=".18"/><stop offset="1" stop-color="var(--rm-glow)" stop-opacity="0"/></radialGradient>
-          <pattern id="rm-dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#c2dfca" opacity=".17"/></pattern>
-        </defs>
-        <rect width="400" height="222" fill="url(#rm-dots)"/>
-        <ellipse cx="200" cy="110" rx="137" ry="111" fill="url(#rm-halo)"/>
-        <g class="rm-register" aria-hidden="true">
-          <path d="M12 24v-11h11 M377 13h11v11 M12 198v11h11 M377 209h11v-11"/>
-          <path d="M32 110h26 M342 110h26 M200 14v6 M200 201v7"/>
-          <circle cx="200" cy="110" r="89" stroke-dasharray="1 5"/>
-        </g>
-        <g class="rm-wires"></g><g class="rm-points"></g>
-      </svg>
-      <button type="button" class="rm-reset" aria-label="Reset map rotation" title="Reset map rotation">↺</button>
-    </div>
-    <div class="rm-guide"><span>Research theme illustration</span><span id="rm-instructions">Drag to rotate <span class="rm-key-tip">· Arrow keys</span></span></div>
-    <div class="rm-topics" role="group" aria-label="Choose a research theme"></div>
-    <div class="rm-detail" aria-live="polite" aria-atomic="true">
-      <h3></h3><p></p><a></a>
-    </div>`;
-
-  const stage = root.querySelector('.rm-stage');
-  const svg = stage.querySelector('svg');
-  const wireLayer = svg.querySelector('.rm-wires');
-  const pointLayer = svg.querySelector('.rm-points');
-  const topicGroup = root.querySelector('.rm-topics');
-  const detail = root.querySelector('.rm-detail');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const tau = 2 * Math.PI;
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const restYaw = -.32;
-  const restPitch = -.24;
-  let paths = [], points = [], selected = -1;
-  let yaw = restYaw, pitch = restPitch, spin = 0, lastTime = 0, phase = 0, frame = 0;
-  let pointer = null, inView = false;
-
-  function curve(steps, sample) {
-    return Array.from({length: steps + 1}, (_, i) => sample(i / steps));
-  }
-
-  function addPath(vertices, kind, closed = false) {
-    const el = document.createElementNS(svgNS, 'path');
-    el.setAttribute('class', 'rm-wire rm-' + kind);
-    wireLayer.append(el);
-    paths.push({vertices, el, closed});
-  }
-
-  function addPoint(position, size, kind, trail = null) {
-    const el = document.createElementNS(svgNS, 'circle');
-    el.setAttribute('class', 'rm-point rm-' + kind);
-    pointLayer.append(el);
-    points.push({position, size, kind, el, trail});
-  }
-
-  // A stack of off-centre contours acts like a fingerprint of the retinal field.
-  function field() {
-    function surface(angle, lat) {
-      const ring = Math.cos(lat);
-      const scallop = 1 + .055 * Math.sin(3 * angle + 2 * lat) + .038 * Math.cos(5 * angle - lat);
-      return [ring * Math.cos(angle) * scallop + .14 * Math.sin(lat), Math.sin(lat) * .88,
-        ring * Math.sin(angle) * scallop * .93];
-    }
-    for (let i = 1; i < 25; i++) {
-      const lat = -Math.PI / 2 + i * Math.PI / 25;
-      addPath(curve(68, u => surface(tau * u, lat)), i === 13 ? 'bright' : i % 5 === 0 ? 'accent' : 'mesh', true);
-    }
-    for (let i = 0; i < 7; i++) {
-      addPath(curve(38, u => surface(tau*i/7 + .38*Math.sin(u*Math.PI), (u-.5)*Math.PI)), 'faint');
-    }
-    const front = (x,y) => [x, y*.88, .96*Math.sqrt(Math.max(.02,1-x*x-y*y))];
-    function fibre(start, bend, end, kind) {
-      addPath(curve(23,t => {
-        const s=1-t;
-        return front(...start.map((v,i) => s*s*v + 2*s*t*bend[i] + t*t*end[i]));
-      }),kind);
-    }
-    fibre([-.31,.04],[-.06,-.55],[.60,-.54],'fibre');
-    fibre([-.31,.04],[.02,.60],[.71,.41],'fibre');
-    fibre([-.08,-.30],[-.13,-.55],[-.03,-.76],'accent');
-    fibre([.17,-.46],[.42,-.62],[.44,-.77],'accent');
-    fibre([-.04,.30],[-.06,.55],[.09,.75],'accent');
-    fibre([.24,.43],[.41,.66],[.60,.69],'accent');
-    addPoint(front(-.31,.04),3.3,'light');
-    addBeacon(u => surface(tau * u, .28));
-  }
-
-  // Displaced shells share the same coordinate system.
-  function shift() {
-    const shell = (side, a, v) => [
-      side * .39 + .65 * Math.cos(v) * Math.cos(a),
-      side * .11 + .93 * Math.sin(v),
-      .61 * Math.cos(v) * Math.sin(a) + side * .17
-    ];
-    for (const side of [-1,1]) {
-      for (let i=1; i<17; i++) {
-        const lat = (i/17-.5)*Math.PI;
-        addPath(curve(60, u => shell(side,u*tau,lat)), side<0 ? 'mesh' : 'second', true);
-      }
-      for (let i=0; i<5; i++) addPath(curve(34,u => shell(side,i*tau/5,(u-.5)*Math.PI)), 'faint');
-      addBeacon(u => shell(side,u*tau,side*.15));
-    }
-  }
-
-  // A ruled ribbon twists from a broad base toward a narrow confidence sweep.
-  function confidence() {
-    function ribbon(t, s) {
-      const a = (t * 1.38 - .21) * tau;
-      const r = .76 + s * .26 - .12 * Math.cos(t*tau);
-      return [r*Math.cos(a), (t-.5)*1.65 + .13*s*Math.cos(a), .86*r*Math.sin(a)];
-    }
-    for (let i=0; i<=18; i++) {
-      const s = i/9-1;
-      addPath(curve(100,t => ribbon(t,s)), i===0 || i===18 ? 'bright' : i%5===0 ? 'accent' : 'mesh');
-    }
-    for (let i=0; i<=34; i++) addPath(curve(4,u => ribbon(i/34,u*2-1)), 'faint');
-    addBeacon(u => ribbon(u,1), false);
-  }
-
-  // Each geodesic edge stays attached to its node as the network rotates.
-  function graph() {
-    const nodes = [[0,-1,0]];
-    const count = 7;
-    for (let level=0; level<3; level++) {
-      const y = (level-1)*.54;
-      const radius = Math.sqrt(1-y*y)*.95;
-      for (let i=0; i<count; i++) {
-        const a = tau*i/count + level*.43;
-        nodes.push([radius*Math.cos(a),y,radius*Math.sin(a)]);
-      }
-    }
-    const apex = nodes.push([0,1,0])-1;
-    const id = (level,i) => 1+level*count+(i+count)%count;
-    const edge = (i,j,style) => addPath([nodes[i],nodes[j]],style);
-    for (let i=0; i<count; i++) {
-      edge(0,id(0,i),'faint'); edge(id(2,i),apex,'faint');
-      for (let level=0; level<3; level++) {
-        edge(id(level,i),id(level,i+1),'mesh');
-        if (level<2) {
-          edge(id(level,i),id(level+1,i),'accent');
-          edge(id(level,i),id(level+1,i-1),'faint');
+  // Sample an abstract relief surface, then trace its levels with marching squares.
+  // The contours are a schematic backdrop. Study positions carry no numeric value.
+  function terrain() {
+    const width = 600, height = 290, step = 8;
+    const rows = Math.ceil(height / step) + 1;
+    const columns = Math.ceil(width / step) + 1;
+    const relief = Array.from({ length: rows }, (_, row) =>
+      Array.from({ length: columns }, (_, col) => {
+        const x = col * step, y = row * step;
+        const ridge = 114 + 47 * Math.sin(x / 94) + 14 * Math.cos(x / 46);
+        const basin = ((x - 350) / 210) ** 2 + ((y - ridge) / 75) ** 2;
+        const hill = ((x - 55) / 110) ** 2 + ((y - 263) / 80) ** 2;
+        return .96 * Math.exp(-basin) + .64 * Math.exp(-hill)
+          + .1 * Math.sin(x / 90 - y / 46) + .16 * Math.cos(x / 185 + y / 110);
+      })
+    );
+    const edges = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const paths = [];
+    for (let level = 0; level < 19; level++) {
+      const iso = -.19 + level * .075;
+      let d = '';
+      for (let row = 0; row < rows - 1; row++) {
+        for (let col = 0; col < columns - 1; col++) {
+          const values = [relief[row][col], relief[row][col+1], relief[row+1][col+1], relief[row+1][col]];
+          const crosses = [];
+          for (const [a, b] of edges) {
+            if ((values[a] > iso) === (values[b] > iso)) continue;
+            const k = (iso - values[a]) / (values[b] - values[a]);
+            const x = (col + corners[a][0] + k * (corners[b][0] - corners[a][0])) * step;
+            const y = (row + corners[a][1] + k * (corners[b][1] - corners[a][1])) * step;
+            crosses.push(x.toFixed(1) + ' ' + y.toFixed(1));
+          }
+          for (let j = 0; j + 1 < crosses.length; j += 2) d += 'M' + crosses[j] + 'L' + crosses[j+1];
         }
       }
+      paths.push('<path class="' + (level % 4 === 0 ? 'rm-index-contour' : '') + '" d="' + d + '"/>');
     }
-    nodes.forEach((node,i) => addPoint(node, i%5===0 ? 3.2 : 2, i%5===0 ? 'light' : 'node'));
-    addPath([nodes[id(0,2)], nodes[id(1,2)], nodes[id(2,2)], nodes[apex]], 'bright');
+    return paths.join('');
   }
 
-  function addBeacon(sample, closed = true) {
-    const trail = closed ? sample : u => sample((1-Math.cos(tau*u))/2);
-    addPoint(trail(.2), 2.6, 'light', trail);
+  const kind = study => study.field === 'Retinal imaging' ? 'retina' : 'chest';
+  root.innerHTML = `
+    <div class="rm-plate">
+      <div class="rm-key" aria-label="Studies are grouped by imaging modality">
+        <span><i class="rm-key-retina" aria-hidden="true"></i>Retinal imaging</span>
+        <span><i class="rm-key-chest" aria-hidden="true"></i>Chest X-ray</span>
+      </div>
+      <div class="rm-field">
+        <svg class="rm-geography" viewBox="0 0 600 290" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="rm-contour-ink" x1="0" y1="0" x2="1" y2=".8" gradientUnits="objectBoundingBox">
+              <stop stop-color="#e1a58d"/><stop offset=".47" stop-color="#bd8d85"/><stop offset="1" stop-color="#a78ba5"/>
+            </linearGradient>
+          </defs>
+          <g class="rm-contours">${terrain()}</g>
+          <g class="rm-routes">${studies.map(study => '<path class="rm-' + kind(study) + '" d="' + study.branch + '" pathLength="100"/>').join('')}</g>
+          <path class="rm-junction rm-retina" d="M294 103h10m-5-5v10"/>
+          <path class="rm-junction rm-chest" d="M295 244h10m-5-5v10"/>
+          <path class="rm-pulse" pathLength="100"/>
+        </svg>
+        <div class="rm-stations" role="radiogroup" aria-label="Choose a study to inspect its result" aria-describedby="rm-guide">
+          ${studies.map((study, i) => `
+            <button type="button" role="radio" aria-checked="false" tabindex="-1"
+              aria-controls="rm-evidence" aria-label="${study.label}, ${study.field}"
+              class="rm-station rm-${kind(study)}" style="--x:${study.x}%;--y:${study.y}%">
+              <i class="rm-pin" aria-hidden="true"></i><span>${study.label}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+      <div class="rm-caption" id="rm-guide">Select a study to see its result.<span class="rm-keyboard-tip">Use the arrow keys to move.</span></div>
+    </div>
+    <div class="rm-evidence" id="rm-evidence" aria-live="polite" aria-atomic="true">
+      <div class="rm-location"></div>
+      <h3></h3>
+      <p class="rm-measure"><strong></strong><span></span></p>
+      <p class="rm-result"></p>
+      <a class="rm-source"><span></span><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13 12 4M4 4h8v8"/></svg></a>
+    </div>`;
+
+  const field = root.querySelector('.rm-field');
+  const buttons = [...field.querySelectorAll('.rm-station')];
+  const paths = [...field.querySelectorAll('.rm-routes path')];
+  const pulse = field.querySelector('.rm-pulse');
+  const panel = root.querySelector('.rm-evidence');
+  const source = panel.querySelector('.rm-source');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let selected = -1;
+  let trace;
+
+  function stopTrace() {
+    trace?.cancel();
+    trace = undefined;
   }
 
-  function draw() {
-    const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
-    function project([x,y,z]) {
-      const horizontal = x*cy+z*sy;
-      const away = z*cy-x*sy;
-      const depth = away*cp+y*sp;
-      const zoom = 75/(1-depth*.09);
-      return [200+horizontal*zoom,110+(y*cp-away*sp)*zoom,depth];
-    }
-    for (const path of paths) {
-      const coords = path.vertices.map(project);
-      const segments = coords.map(([x,y]) => x.toFixed(1)+','+y.toFixed(1));
-      path.el.setAttribute('d','M'+segments.join('L')+(path.closed?'Z':''));
-    }
-    for (const point of points) {
-      const [x,y,z] = project(point.trail ? point.trail((phase+.2)%1) : point.position);
-      point.el.setAttribute('cx',x.toFixed(2)); point.el.setAttribute('cy',y.toFixed(2));
-      point.el.setAttribute('r',(point.size*(.9+z*.2)).toFixed(2));
-      point.el.setAttribute('opacity',(.76+z*.2).toFixed(2));
-    }
-  }
-
-  const mayMove = () => !reduce.matches && document.documentElement.dataset.motion !== 'off';
-  const visible = () => inView && !document.hidden && !root.closest('[hidden]');
-  function tick(now) {
-    frame=0;
-    if (!visible() || !mayMove()) return;
-    const elapsed=now-lastTime;
-    if (elapsed>=32) {
-      const dt = Math.min(elapsed/1000,.08);
-      if (!pointer) {
-        yaw += (.095+spin)*dt;
-        spin *= Math.exp(-3.8*dt);
-      }
-      phase=(phase+dt*.09)%1;
-      lastTime=now; draw();
-    }
-    frame=requestAnimationFrame(tick);
-  }
-  function sync() {
-    if (frame) cancelAnimationFrame(frame);
-    frame=0; lastTime=performance.now();
-    if (visible() && mayMove()) frame=requestAnimationFrame(tick);
-    else { spin=0; if (!visible()) pointer=null; }
-  }
-
-  const builders = {field, shift, confidence, graph};
   function select(index) {
-    if (index===selected) return;
-    selected=index;
-    const topic=topics[index];
-    root.dataset.form=topic.form;
-    wireLayer.replaceChildren(); pointLayer.replaceChildren();
-    paths=[]; points=[]; spin=0;
-    builders[topic.form]();
-    svg.setAttribute('aria-label','Rotatable illustration of '+topic.label.toLowerCase());
-    topicGroup.querySelectorAll('button').forEach((button,i) => button.setAttribute('aria-pressed',String(i===index)));
-    detail.querySelector('h3').textContent=topic.question;
-    detail.querySelector('p').textContent=topic.detail;
-    const source=detail.querySelector('a');
-    source.textContent=topic.source+' ↗'; source.href=topic.url;
-    draw();
+    if (index === selected) return;
+    const isFirst = selected === -1;
+    selected = index;
+    const study = studies[index];
+    buttons.forEach((button, i) => {
+      button.tabIndex = i === index ? 0 : -1;
+      button.setAttribute('aria-checked', String(i === index));
+      paths[i].classList.toggle('rm-current', i === index);
+    });
+    panel.querySelector('.rm-location').textContent = study.field + ' / ' + study.label;
+    panel.querySelector('h3').textContent = study.question;
+    panel.querySelector('.rm-measure strong').textContent = study.value;
+    panel.querySelector('.rm-measure span').textContent = study.measure;
+    panel.querySelector('.rm-result').textContent = study.result;
+    source.querySelector('span').textContent = study.link;
+    source.href = study.url;
+
+    stopTrace();
+    if (!isFirst && root.ownerDocument.documentElement.dataset.motion === 'on' && !reduced.matches && pulse.animate) {
+      pulse.setAttribute('d', study.branch);
+      trace = pulse.animate([
+        {strokeDashoffset: 100, opacity: 0},
+        {strokeDashoffset: 80, opacity: 1, offset: .15},
+        {strokeDashoffset: -5, opacity: 0}
+      ], {duration: 680, easing: 'ease-out'});
+    }
   }
 
-  topics.forEach((topic,i) => {
-    const button=document.createElement('button');
-    button.type='button'; button.textContent=topic.label;
-    button.addEventListener('click',() => select(i));
-    topicGroup.append(button);
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => select(index));
+    button.addEventListener('keydown', event => {
+      const offsets = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2};
+      let next;
+      if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = buttons.length - 1;
+      else if (Object.hasOwn(offsets, event.key)) next = (index + offsets[event.key] + buttons.length) % buttons.length;
+      else return;
+      event.preventDefault();
+      select(next);
+      buttons[next].focus({preventScroll:true});
+    });
   });
-  function rotate(dx,dy) {
-    yaw+=dx; pitch=Math.max(-1.2,Math.min(1.2,pitch+dy)); draw();
-  }
-  function reset() { yaw=restYaw; pitch=restPitch; spin=0; draw(); }
-  root.querySelector('.rm-reset').addEventListener('click',reset);
-  svg.addEventListener('keydown',event => {
-    const keys={ArrowLeft:[-.22,0],ArrowRight:[.22,0],ArrowUp:[0,-.18],ArrowDown:[0,.18]};
-    if (event.key==='Home') { event.preventDefault(); reset(); }
-    else if (keys[event.key]) { event.preventDefault(); spin=0; rotate(...keys[event.key]); }
-  });
-  svg.addEventListener('pointerdown',event => {
-    if (!event.isPrimary || event.button!==0) return;
-    pointer={id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp,dragging:false};
-    spin=0;
-  });
-  svg.addEventListener('pointermove',event => {
-    if (!pointer || pointer.id!==event.pointerId) return;
-    const dx=event.clientX-pointer.x, dy=event.clientY-pointer.y;
-    if (!pointer.dragging) {
-      if (Math.hypot(dx,dy)<3) return;
-      if (event.pointerType==='touch' && Math.abs(dy)>Math.abs(dx)*1.2) { pointer=null; return; }
-      pointer.dragging=true; svg.setPointerCapture(event.pointerId);
-    }
-    rotate(dx*.012,-dy*.009);
-    const dt=Math.max(10,event.timeStamp-pointer.time);
-    spin=Math.max(-3,Math.min(3,dx*8/dt));
-    pointer.x=event.clientX; pointer.y=event.clientY; pointer.time=event.timeStamp;
-  });
-  function release(event) {
-    if (!pointer || pointer.id!==event.pointerId) return;
-    if (event.type==='pointercancel' || event.timeStamp-pointer.time>110) spin=0;
-    pointer=null;
-  }
-  svg.addEventListener('pointerup',release);
-  svg.addEventListener('pointercancel',release);
-  svg.addEventListener('lostpointercapture',release);
-  svg.addEventListener('pointerleave',event => { if (pointer && !pointer.dragging) release(event); });
-  const observer=new IntersectionObserver(entries => { inView=entries[0].isIntersecting; sync(); });
-  observer.observe(stage);
-  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
-  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden']});
-  reduce.addEventListener('change',sync);
-  document.addEventListener('visibilitychange',sync);
+  document.addEventListener('portfolio:motionchange', stopTrace);
+  reduced.addEventListener('change', stopTrace);
   select(0);
-})(); 
+})();

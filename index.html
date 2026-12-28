@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f1">
+  <meta name="theme-color" content="#f7f5ee">
   <title>SK Rakib Ul Islam Rahat · Medical AI &amp; Knowledge Engineering</title>
   <meta name="description" content="SK Rakib Ul Islam Rahat studies why medical AI fails across datasets. Research, publications and academic CV at Wright State University.">
   <meta property="og:title" content="SK Rakib Ul Islam Rahat · Research">
@@ -23,23 +23,26 @@
     } catch {}
   </script>
   <link rel="stylesheet" href="css/portfolio.css?v=20261228b">
-  <link rel="stylesheet" href="css/research-map.css?v=1">
-  <link rel="stylesheet" href="css/retinal-lens.css?v=1">
+  <link rel="stylesheet" href="css/research-map.css?v=atlas2">
+  <link rel="stylesheet" href="css/retina-inspector.css?v=field1">
+  <link rel="stylesheet" href="css/model-evidence.css?v=field1">
   <link rel="stylesheet" href="css/portfolio-delight.css?v=1">
+  <link rel="stylesheet" href="css/fieldwork.css?v=field1">
   <script defer src="data/site-data.js?v=20261228b"></script>
-  <script defer src="js/portfolio.js?v=20261228c"></script>
-  <script defer src="js/research-map.js?v=1"></script>
-  <script defer src="js/retinal-lens.js?v=1"></script>
+  <script defer src="js/portfolio.js?v=field1"></script>
+  <script defer src="js/research-map.js?v=atlas2"></script>
+  <script defer src="js/retina-inspector.js?v=field1"></script>
+  <script defer src="js/model-evidence.js?v=field1"></script>
   <script defer src="js/portfolio-delight.js?v=1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <nav class="shell nav" aria-label="Primary navigation">
-      <a class="brand" href="#top" aria-label="Rahat, home"><span class="brand-mark" aria-hidden="true">R<span>.</span></span><span>Rahat <i>/</i> Research</span></a>
+      <a class="brand" href="#top" aria-label="Rahat, home"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Rahat <i>/</i> Research</span></a>
       <div class="nav-controls">
         <div class="nav-links" id="navigation">
-          <a href="#research">Research</a><a href="#research-map" class="map-nav" hidden>Map</a><a href="#publications">Publications</a><a href="#about">About</a><a href="resume.html">CV</a>
+          <a href="#workbench">Experiment</a><a href="#research-map" class="map-nav" hidden>Research map</a><a href="#publications">Publications</a><a href="#about">About</a><a href="resume.html">CV</a>
         </div>
         <button id="appearance" class="appearance" type="button" aria-label="Switch color theme" title="Switch color theme">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
@@ -60,13 +63,19 @@
           <div id="hello-note" role="status"></div>
         </div>
         <h1 id="heroTitle"><span>SK Rakib Ul Islam</span> <em>Rahat</em><span class="name-period" aria-hidden="true">.</span></h1>
-        <p class="lead">I study why medical AI fails when the dataset changes.</p>
-        <p class="intro-note">I work with retinal images, chest X-rays, and knowledge graphs to understand what a model learns and when its predictions hold up.</p>
+        <p class="compact-affiliation">CS PhD student · Wright State University</p>
         <div class="identity-actions">
           <a class="button primary" href="https://scholar.google.com/citations?user=0X1eRi8AAAAJ">Google Scholar <span aria-hidden="true">↗</span></a>
           <a class="button secondary" href="assets/Rahat_Academic_CV.pdf?v=20261228">Academic CV <small>PDF</small><span aria-hidden="true">↓</span></a>
         </div>
         <div class="profile-links"><a href="https://github.com/skrakibulislamrahat">GitHub ↗</a><a href="https://orcid.org/0009-0005-0744-8398">ORCID ↗</a><a href="mailto:skrakibulislamrahat@gmail.com">Email ↗</a></div>
+        <p class="lead">I study why medical AI fails when the dataset changes.</p>
+        <p class="intro-note">I test what models learn from retinal photographs and chest X-rays. I also build knowledge graphs that trace each finding back to its evidence.</p>
+        <a class="noise-invitation" href="#noise-test">
+          <img src="assets/research/retina-no-dr-original.jpg" alt="" width="46" height="46">
+          <span><small>One eye from my study</small><strong>Try the background-noise test</strong></span>
+          <span class="noise-arrow" aria-hidden="true">↗</span>
+        </a>
       </div>
       <section class="feature" id="workbench" aria-label="Interactive research">
         <div class="lab-tabs" role="tablist" aria-label="Explore my research" hidden>
@@ -80,25 +89,16 @@
           </button>
         </div>
         <div id="experiment-view" role="tabpanel" aria-labelledby="experiment-tab">
-        <h2 id="feature-title">What changes when you<br class="wide-only"> crop the frame?</h2>
-        <div class="image-plate" role="group" aria-label="The same APTOS retinal photograph before and after cropping">
-          <figure><div class="image-window"><img src="assets/research/retina-original.jpg" alt="Original APTOS photograph with dark space around the retinal field" width="693" height="692"></div><figcaption>Original</figcaption></figure>
-          <figure><div class="image-window" id="crop-window"><img src="assets/research/retina-cropped.jpg" alt="Same retina after trimming the outer dark border, displayed at the same size" width="693" height="692"><img class="crop-overlay" src="assets/research/retina-original.jpg" alt="" width="693" height="692" aria-hidden="true"></div><figcaption>Cropped</figcaption></figure>
-        </div>
-        <div class="figure-meta"><span>Same APTOS photograph</span><button id="replay-crop" type="button" hidden><span aria-hidden="true">↻</span> Replay comparison</button></div>
-        <p class="feature-reading">Cropping made EfficientNet-B0 less sensitive to background edits. Its performance on a second dataset still fell.</p>
-        <dl class="finding-pair">
-          <div><dt>APTOS background sensitivity</dt><dd>−49.4<span>%</span></dd></div>
-          <div><dt>External ROC-AUC</dt><dd>0.6118 <span>→</span> 0.5722</dd></div>
-        </dl>
-        <footer class="figure-foot"><span>External test · 1,744 processed Messidor-2 images<br>Mean across three training seeds</span><div><a href="https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts/blob/main/report/CS7830_Report.pdf">Report ↗</a><a href="https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts#reproduce-the-results">Code ↗</a></div></footer>
+          <h2 id="feature-title">What does the model see?</h2>
+          <div id="retina-inspector"><figure class="still-pair"><img src="assets/research/retina-original.jpg" alt="Original APTOS fundus photograph"><img src="assets/research/retina-cropped.jpg" alt="The same eye after cropping"><figcaption>Original and cropped views from my APTOS study.</figcaption></figure></div>
         </div>
         <div id="map-view" role="tabpanel" aria-labelledby="map-tab" hidden></div>
       </section>
     </section>
+    <div class="shell model-section" id="model-evidence"></div>
     <div class="shell record-strip" id="metrics" aria-label="Research record"></div>
     <section class="shell atlas-section" id="atlas-section" aria-labelledby="atlas-title" hidden>
-      <div class="section-heading"><h2 id="atlas-title">Research map</h2></div>
+      <div class="section-heading"><h2 id="atlas-title">Research map</h2><a class="text-link" href="#research">Project index ↓</a></div>
       <div class="atlas-home" id="atlas-home"><div id="research-map"></div></div>
     </section>
     <section class="shell section" id="research" aria-labelledby="researchTitle">
@@ -117,7 +117,7 @@
     </section>
     <section class="shell section" id="publications" aria-labelledby="publicationsTitle">
       <div class="section-heading"><h2 id="publicationsTitle">Publications</h2><a class="text-link" href="https://scholar.google.com/citations?user=0X1eRi8AAAAJ">Google Scholar ↗</a></div>
-      <div class="publication-toolbar"><div class="publication-filters" role="group" aria-label="Filter publications" id="publicationFilters"></div><span id="publicationCount" aria-live="polite"></span></div>
+      <div class="publication-tools"><label class="paper-search"><span aria-hidden="true">⌕</span><input id="paper-search" type="search" aria-label="Search publications by title, venue or year" placeholder="Search title, venue or year"></label><div class="publication-toolbar"><div class="publication-filters" role="group" aria-label="Filter publications" id="publicationFilters"></div><span id="publicationCount" aria-live="polite"></span></div></div>
       <div id="publicationList" class="publication-list"></div>
       <button class="button secondary show-more" id="showPublications" type="button" aria-controls="publicationList" aria-expanded="false">View all publications ↓</button>
     </section>
