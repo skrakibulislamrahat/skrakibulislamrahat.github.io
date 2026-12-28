@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/model-evidence.css?v=field1">
   <link rel="stylesheet" href="css/portfolio-delight.css?v=1">
   <link rel="stylesheet" href="css/fieldwork.css?v=field1">
+  <link rel="stylesheet" href="css/trial-entry.css?v=trial1">
   <script defer src="data/site-data.js?v=20261228b"></script>
   <script defer src="js/portfolio.js?v=field1"></script>
   <script defer src="js/research-map.js?v=atlas2"></script>
@@ -42,7 +43,7 @@
       <a class="brand" href="#top" aria-label="Rahat, home"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Rahat <i>/</i> Research</span></a>
       <div class="nav-controls">
         <div class="nav-links" id="navigation">
-          <a href="#workbench">Experiment</a><a href="#research-map" class="map-nav" hidden>Research map</a><a href="#publications">Publications</a><a href="#about">About</a><a href="resume.html">CV</a>
+          <a class="play-nav" href="trial/">Play the study</a><a href="#research-map" class="map-nav" hidden>Research map</a><a href="#publications">Publications</a><a href="#about">About</a><a href="resume.html">CV</a>
         </div>
         <button id="appearance" class="appearance" type="button" aria-label="Switch color theme" title="Switch color theme">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
@@ -71,10 +72,10 @@
         <div class="profile-links"><a href="https://github.com/skrakibulislamrahat">GitHub ↗</a><a href="https://orcid.org/0009-0005-0744-8398">ORCID ↗</a><a href="mailto:skrakibulislamrahat@gmail.com">Email ↗</a></div>
         <p class="lead">I study why medical AI fails when the dataset changes.</p>
         <p class="intro-note">I test what models learn from retinal photographs and chest X-rays. I also build knowledge graphs that trace each finding back to its evidence.</p>
-        <a class="noise-invitation" href="#noise-test">
-          <img src="assets/research/retina-no-dr-original.jpg" alt="" width="46" height="46">
-          <span><small>One eye from my study</small><strong>Try the background-noise test</strong></span>
-          <span class="noise-arrow" aria-hidden="true">↗</span>
+        <a class="trial-entry" href="trial/">
+          <span class="trial-entry-art" aria-hidden="true"><img src="assets/research/retina-no-dr-original.jpg" width="90" height="90" alt=""><i></i></span>
+          <span class="trial-entry-copy"><small>Play the study</small><strong>Outside the Retina</strong><span>Change the border. Test 550 photos.</span></span>
+          <span class="trial-entry-arrow" aria-hidden="true">→</span>
         </a>
       </div>
       <section class="feature" id="workbench" aria-label="Interactive research">
@@ -91,6 +92,7 @@
         <div id="experiment-view" role="tabpanel" aria-labelledby="experiment-tab">
           <h2 id="feature-title">What does the model see?</h2>
           <div id="retina-inspector"><figure class="still-pair"><img src="assets/research/retina-original.jpg" alt="Original APTOS fundus photograph"><img src="assets/research/retina-cropped.jpg" alt="The same eye after cropping"><figcaption>Original and cropped views from my APTOS study.</figcaption></figure></div>
+          <a class="noise-invitation compact-noise" href="#noise-test">Try the single-eye noise test <span aria-hidden="true">↗</span></a>
         </div>
         <div id="map-view" role="tabpanel" aria-labelledby="map-tab" hidden></div>
       </section>

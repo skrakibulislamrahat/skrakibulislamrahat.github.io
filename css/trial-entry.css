@@ -1,0 +1,22 @@
+.trial-entry {
+  display:flex;align-items:center;gap:clamp(12px,1.6vw,21px);position:relative;overflow:hidden;isolation:isolate;
+  width:min(100%,440px);border-radius:12px;margin-top:24px;padding:14px 17px 14px 15px;
+  color:#ffefda;background:linear-gradient(110deg,#281b25,#25202a 70%,#352930);
+  border:1px solid #745247;box-shadow:0 9px 30px -22px #30152580;
+}
+.trial-entry::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.45;background:repeating-radial-gradient(ellipse at 100% 150%,transparent 0 17px,#7d626c42 18px,transparent 19px 30px)}
+.trial-entry:hover{color:#fff4e4;border-color:#b27a56}
+.trial-entry-art{width:64px;height:64px;position:relative;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid #a57b62;padding:4px}
+.trial-entry-art img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.trial-entry-art i{position:absolute;inset:0;display:grid;place-content:center}
+.trial-entry-art i::before{content:"";width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:11px solid #fff9ec;filter:drop-shadow(0 0 4px #251115);margin-left:3px}
+.trial-entry-copy{display:grid;gap:3px}
+.trial-entry-copy small{font:600 10px/1.4 var(--mono);color:#f9bd92;letter-spacing:.085em;text-transform:uppercase}
+.trial-entry-copy strong{font:400 clamp(22px,2vw,30px)/1.05 var(--serif);letter-spacing:-.043em}
+.trial-entry-copy>span{font:12px/1.45 var(--sans);color:#e1d4cd}
+.trial-entry-arrow{font:24px/1 var(--serif);color:#edbf9e;align-self:center;margin-left:auto}
+.feature .compact-noise{display:inline-flex;gap:6px;margin:5px 0 0;padding:4px 0;border:0;color:var(--muted);font:12px/1.5 var(--sans);text-decoration:underline;text-underline-offset:3px}
+.feature .compact-noise:hover{color:var(--jade)}
+.nav a.play-nav {font-weight:650;color:var(--jade)}
+@media (prefers-reduced-motion:no-preference) {html[data-motion=on] .trial-entry-arrow{transition:transform .2s} html[data-motion=on] .trial-entry:hover .trial-entry-arrow{transform:translateX(3px)}}
+@media (max-width:760px){.identity-block>.trial-entry {grid-column:1/-1;width:100%;padding:11px 14px;margin-top:17px;gap:12px}.trial-entry-art{width:49px;height:49px}.trial-entry-copy strong{font-size:23px}}

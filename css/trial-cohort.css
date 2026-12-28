@@ -1,0 +1,81 @@
+#trial-cohort {
+  --tc-paper:#f9f5e9; --tc-ink:#2e262d; --tc-muted:#5a5657; --tc-rule:#c9c1b4; --tc-fill:#eee8db; --tc-button:#214e40;
+  color:var(--tc-ink);width:100%;min-width:0;container-type:inline-size;
+}
+[data-appearance="dark"] #trial-cohort {
+  --tc-paper:#201e23; --tc-ink:#f6eedf; --tc-muted:#cbc4bd; --tc-rule:#4c444a; --tc-fill:#2c292d; --tc-button:#b4dfbc;
+}
+#trial-cohort :is(button,select,input){font:inherit}
+#trial-cohort :focus-visible{outline:2px solid #e67d50;outline-offset:3px}
+#trial-cohort :is(p,h4,fieldset){margin:0}
+.tc-bench {display:grid;grid-template-columns:minmax(210px,.7fr) minmax(0,1.6fr);border:1px solid var(--tc-rule);border-radius:16px;overflow:hidden;background:var(--tc-paper);box-shadow:0 12px 30px -28px #21162580}
+.tc-controls {padding:clamp(16px,2.2vw,29px);display:grid;align-content:start;gap:18px}
+.tc-controls fieldset {border:0;padding:0;min-width:0}
+.tc-controls legend,.tc-training,.tc-threshold label,.tc-inspect-top label {font-size:14px;font-weight:650;line-height:1.4}
+.tc-controls legend {padding:0 0 8px}
+.tc-segments {display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#trial-cohort .tc-segments button {display:inline-flex;justify-content:center;align-items:center;gap:5px;text-align:center;min-height:36px;border:1px solid var(--tc-rule);padding:5px;color:var(--tc-ink);background:transparent;border-radius:5px;font-size:13px;cursor:pointer}
+#trial-cohort .tc-segments button[aria-pressed=true] {color:var(--tc-paper);background:var(--tc-button);border-color:var(--tc-button)}
+.tc-training {display:grid;gap:7px}
+#trial-cohort select {width:100%;height:38px;border:1px solid var(--tc-rule);border-radius:5px;padding-inline:9px;background:var(--tc-fill);color:var(--tc-ink);font-size:13px}
+.tc-threshold label {display:flex;justify-content:space-between;align-items:center}
+.tc-threshold output {font:600 17px/1.4 ui-monospace,monospace;color:var(--tc-button)}
+#trial-cohort input[type="range"] {display:block;box-sizing:border-box;width:100%;min-width:0;height:25px;margin:3px 0;cursor:pointer;accent-color:var(--tc-button);touch-action:pan-y}
+.tc-ends {display:flex;justify-content:space-between;font:10px/1.3 ui-monospace,monospace;color:var(--tc-muted)}
+#trial-cohort #tc-cutoff-help {font-size:12px;line-height:1.4;color:var(--tc-muted);margin-top:7px}
+.tc-tally {border-top:1px solid var(--tc-rule);padding-top:12px;font-size:13px;line-height:1.5;color:var(--tc-ink)}
+.tc-tally strong {display:block;font:500 clamp(22px,2.2vw,31px)/1.2 Georgia,serif;letter-spacing:-.04em;margin-bottom:3px}
+.tc-tally span {display:block;font-size:11px;color:var(--tc-muted);margin-top:4px}
+.tc-field {padding:clamp(17px,3vw,35px);display:flex;flex-direction:column;justify-content:space-between;gap:15px;background:radial-gradient(ellipse at 24% 25%,#342530,#201c24 72%);color:#f4eee4;min-width:0}
+.tc-field-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid #544852;padding-bottom:10px}
+.tc-field-head span,.tc-field-head strong {color:#ede6dc;font:500 12px/1.35 ui-monospace,monospace}
+.tc-field-head strong {color:#e6aa83}
+.tc-groups {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#trial-cohort .tc-side h4 {font:550 12px/1.5 system-ui,sans-serif;color:#eee6d9;letter-spacing:0;text-transform:none;margin-bottom:7px}
+.tc-side {min-width:0}
+.tc-side svg {width:100%;height:auto;display:block;overflow:visible;cursor:crosshair}
+.tc-mark {stroke-width:1.1px}
+.tc-mark.tc-low {fill:#826f80;stroke:none}
+.tc-mark.tc-high {fill:#f8eddc;stroke:none}
+.tc-mark.tc-gain {fill:#ffac75;stroke:#ffac75}
+.tc-mark.tc-loss {fill:none;stroke:#83dacb;stroke-width:1.55px}
+.tc-mark[data-selected] {stroke:#fff;stroke-width:2px;filter:drop-shadow(0 0 2px #fff)}
+.tc-key {display:flex;align-items:center;gap:6px 13px;flex-wrap:wrap;border-top:1px solid #544852;padding-top:10px;color:#e2d8d7;font:11px/1.4 system-ui,sans-serif}
+.tc-key span {display:inline-flex;align-items:center;gap:5px}
+.tc-key i {display:inline-block;width:7px;height:7px;background:#f8eddc;border-radius:50%}
+.tc-key .tc-low {width:5px;height:5px;background:#826f80}
+.tc-key .tc-gain {background:#ffac75;border-radius:0;transform:rotate(45deg);width:6px;height:6px}
+.tc-key .tc-loss {border:1.5px solid #83dacb;background:transparent}
+.tc-inspect {grid-column:1/-1;border-top:1px solid var(--tc-rule);padding:12px clamp(16px,2.3vw,30px) 15px;background:var(--tc-fill)}
+.tc-inspect-top {display:flex;justify-content:space-between;align-items:center;gap:9px}
+.tc-id {font:500 12px/1.4 ui-monospace,monospace;color:var(--tc-muted)}
+#trial-cohort .tc-next {background:transparent;border:0;color:var(--tc-button);padding:6px 2px;min-height:34px;font-size:12px;font-weight:650;cursor:pointer}
+#trial-cohort .tc-next:disabled {color:var(--tc-muted);opacity:.62;cursor:default}
+#trial-cohort .tc-readout {font-size:13px;line-height:1.5;color:var(--tc-ink)}
+.tc-method {font-size:12px;color:var(--tc-muted);line-height:1.5;margin-top:10px}
+.tc-method summary {cursor:pointer;width:fit-content;padding:4px 0}
+.tc-method p {max-width:80ch}
+.tc-method a {color:var(--tc-button);text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-motion="on"] .tc-mark {transition:fill .24s ease,stroke .24s ease}
+  html[data-motion="on"] .tc-mark.tc-gain {animation:tc-flash .37s ease-out}
+  @keyframes tc-flash {from{fill:#fff2dd;stroke:#ffebbe;stroke-width:2.7px}to{fill:#ffac75;stroke:#ffac75;stroke-width:1.1px}}
+}
+@container (max-width:630px) {
+ .tc-bench {grid-template-columns:minmax(0,1fr)}
+ .tc-controls {grid-template-columns:1fr 1fr;align-items:start;padding:13px;gap:12px}
+ .tc-controls fieldset {grid-column:1/-1}
+ .tc-segments {grid-template-columns:repeat(4,1fr)}
+ .tc-training,.tc-threshold label,.tc-controls legend {font-size:12px}
+ .tc-tally {grid-column:1/-1}
+ .tc-tally strong {display:inline;font:650 15px/1.4 system-ui,sans-serif;letter-spacing:0;margin-right:2px}
+ .tc-field {padding:15px;gap:13px}
+ .tc-inspect {padding:8px 13px 12px}
+}
+@container (max-width:470px) {
+ .tc-groups {grid-template-columns:1fr;gap:10px}
+ .tc-side {display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center}
+ #trial-cohort .tc-side h4 {font-size:11px;margin:0}
+ .tc-key {gap:7px 12px}
+ .tc-controls {gap:10px}
+}

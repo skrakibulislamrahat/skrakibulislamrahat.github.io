@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#19151e">
+  <title>Outside the Retina · A playable study by SK Rakib Ul Islam Rahat</title>
+  <meta name="description" content="Try Rahat's retinal AI experiment. Predict a model score, change the background on 550 test photos, and see what happens on a different dataset.">
+  <meta property="og:title" content="Outside the Retina · A playable research study">
+  <meta property="og:description" content="One eye, 550 decisions, and a test on a new dataset. Explore the recorded predictions with SK Rakib Ul Islam Rahat.">
+  <meta property="og:image" content="https://skrakibulislamrahat.github.io/assets/research/retina-no-dr-original.jpg">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://skrakibulislamrahat.github.io/trial/">
+  <link rel="icon" type="image/svg+xml" href="../assets/rahat-mark.svg">
+  <script>
+    try {
+      const choice = localStorage.getItem('rahat-appearance');
+      document.documentElement.dataset.appearance = choice || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.motion = (localStorage.getItem('rahat-motion') === 'off' || matchMedia('(prefers-reduced-motion:reduce)').matches) ? 'off' : 'on';
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="../css/field-trial.css?v=trial1">
+  <link rel="stylesheet" href="../css/trial-cohort.css?v=trial1">
+  <script defer src="../js/trial-settings.js?v=trial1"></script>
+  <script defer src="../data/field-trial-data.js?v=trial1"></script>
+  <script defer src="../js/trial-cohort.js?v=trial1"></script>
+  <script defer src="../js/field-trial.js?v=trial1"></script>
+</head>
+<body>
+  <a class="trial-skip" href="#field-trial">Skip to the experiment</a>
+  <header class="trial-header">
+    <a class="trial-brand" href="../"><img src="../assets/rahat-portrait.jpg" alt="" width="34" height="34"><span>Rahat <i>/</i> Research</span></a>
+    <div class="trial-header-tools">
+      <a href="../#workbench">Portfolio</a>
+      <button type="button" id="trial-motion" aria-label="Animation" aria-pressed="true">Motion on</button>
+      <button type="button" id="trial-theme" aria-label="Switch color theme">Theme</button>
+    </div>
+  </header>
+  <main id="field-trial" tabindex="-1">
+    <h1>Outside the Retina</h1>
+    <p>Predict how an AI model will react to a changed image border, then compare your prediction with the experiment.</p>
+    <noscript><p>Turn on JavaScript to play, or read the full study and results on <a href="https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts#results">GitHub</a>.</p></noscript>
+  </main>
+  <footer class="trial-footer"><a href="../">SK Rakib Ul Islam Rahat</a><a href="https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts#results">Study data &amp; code ↗</a></footer>
+</body>
+</html>
