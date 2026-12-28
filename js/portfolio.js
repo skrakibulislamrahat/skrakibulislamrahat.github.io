@@ -73,7 +73,7 @@
     const mapView = $('#map-view');
     const home = $('#atlas-home');
     const atlasSection = $('#atlas-section');
-    const tabs = $('.lab-tabs [role="tab"]');
+    const tabs = Array.from(document.querySelectorAll('.lab-tabs [role="tab"]'));
     function choose(showMap, focus = false) {
       const selected = showMap ? 1 : 0;
       experiment.hidden = showMap;
