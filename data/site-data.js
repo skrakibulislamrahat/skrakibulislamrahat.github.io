@@ -549,6 +549,18 @@ window.SITE_DATA = {
       ],
       "repo": "https://github.com/skrakibulislamrahat/chest-xray-microbiology-analytics",
       "details": "https://doi.org/10.7759/cureus.119832"
+    },
+    {
+      "id": "knowledge",
+      "number": "06",
+      "category": "Knowledge engineering / retinal findings",
+      "title": "What evidence supports a retinal finding?",
+      "cvTitle": "Retinal findings and their evidence",
+      "summary": "I represented four findings in each of four IDRiD images. All 15 competency queries returned the same answers from the OWL and Turtle exports.",
+      "status": "Research project",
+      "tags": ["OWL", "SPARQL", "IDRiD"],
+      "repo": "https://github.com/skrakibulislamrahat/retinal-knowledge-engineering",
+      "details": "https://github.com/skrakibulislamrahat/retinal-knowledge-engineering/blob/main/validation/Retinal_Validation.md"
     }
   ],
   "skills": [

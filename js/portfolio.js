@@ -6,8 +6,11 @@
   const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link = (href, label) => `<a href="${esc(href)}">${esc(label)} <span aria-hidden="true">↗</span></a>`;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let motionEnabled = !motion.matches;
-  motion.addEventListener('change', () => { motionEnabled = !motion.matches; });
+  const canMove = () => !motion.matches && document.documentElement.dataset.motion !== 'off';
+  let motionEnabled = canMove();
+  function updateMotion() { motionEnabled = canMove(); }
+  motion.addEventListener('change', updateMotion);
+  document.addEventListener('portfolio:motionchange', updateMotion);
   const motionEase = 'cubic-bezier(.22,1,.36,1)';
 
   function setupAppearance() {
@@ -20,7 +23,7 @@
       document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
       toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
       toggle.title = toggle.getAttribute('aria-label');
-      $('meta[name="theme-color"]').content = dark ? '#151c19' : '#faf8f3';
+      $('meta[name="theme-color"]').content = dark ? '#0a1518' : '#f6f7f1';
     }
     toggle.addEventListener('click', () => {
       choice = document.documentElement.dataset.appearance === 'dark' ? 'light' : 'dark';
@@ -43,7 +46,7 @@
     }
     function syncPreference() {
       reset();
-      replay.hidden = motion.matches || !overlay.animate;
+      replay.hidden = !canMove() || !overlay.animate;
     }
     replay.addEventListener('click', () => {
       reset();
@@ -56,7 +59,75 @@
       sweep.onfinish = reset;
     });
     motion.addEventListener('change', syncPreference);
+    document.addEventListener('portfolio:motionchange', syncPreference);
+    document.addEventListener('portfolio:workbenchchange', reset);
     syncPreference();
+  }
+
+
+  // Keep one map instance so its selected theme and orientation survive a move.
+  function setupWorkbench() {
+    const map = $('#research-map');
+    if (!map?.firstElementChild) return;
+    const experiment = $('#experiment-view');
+    const mapView = $('#map-view');
+    const home = $('#atlas-home');
+    const atlasSection = $('#atlas-section');
+    const tabs = $('.lab-tabs [role="tab"]');
+    function choose(showMap, focus = false) {
+      const selected = showMap ? 1 : 0;
+      experiment.hidden = showMap;
+      mapView.hidden = !showMap;
+      atlasSection.hidden = showMap;
+      (showMap ? mapView : home).append(map);
+      tabs.forEach((tab, index) => {
+        tab.setAttribute('aria-selected', String(index === selected));
+        tab.tabIndex = index === selected ? 0 : -1;
+      });
+      if (focus) tabs[selected].focus({preventScroll:true});
+      document.dispatchEvent(new CustomEvent('portfolio:workbenchchange', {detail:{view:showMap ? 'map' : 'experiment'}}));
+    }
+    $('.lab-tabs').hidden = false;
+    $('.map-nav').hidden = false;
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        choose(index === 1);
+        if (location.hash === '#research-map' && index === 0) history.replaceState(null, '', location.pathname + location.search + '#workbench');
+      });
+      tab.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        choose(event.key === 'End' || (event.key !== 'Home' && index === 0), true);
+      });
+    });
+    function openMap() {
+      choose(true);
+      $('#workbench').scrollIntoView({block:'start'});
+    }
+    $('.map-nav').addEventListener('click', event => {
+      event.preventDefault();
+      if (location.hash !== '#research-map') history.pushState(null, '', '#research-map');
+      openMap();
+      tabs[1].focus({preventScroll:true});
+    });
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#research-map') openMap();
+      else if (location.hash === '#workbench') choose(false);
+    });
+    choose(location.hash === '#research-map');
+    if (location.hash === '#research-map') requestAnimationFrame(openMap);
+  }
+
+  function studySketch(id) {
+    if (id === 'artifacts') return `<div class="study-sketch sample-strip" aria-hidden="true"><img loading="lazy" src="assets/research/retina-original.jpg" alt=""><span>→</span><img loading="lazy" src="assets/research/retina-cropped.jpg" alt=""></div>`;
+    const diagram = {
+      semantic: '<span>Kaggle</span><i>↔</i><span>RSNA</span><i>↔</i><span>CheXpert</span>',
+      calibration: '<span>Model score</span><i>→</i><span>Recalibration</span>',
+      lightweight: '<span>EfficientNet</span><i>·</i><span>MobileNet</span><i>·</i><span>SqueezeNet</span>',
+      knowledge: '<span>Image</span><i>―</i><span>Assessment</span><i>―</i><span>Finding</span>'
+    };
+    if (id === 'microbiology-analytics') return `<div class="study-sketch threshold-strip" aria-label="Flagged per 1,000 images: Kaggle threshold 960, RSNA threshold 348"><span>Kaggle</span><b style="--share:96%"></b><em>960</em><span>RSNA</span><b style="--share:34.8%"></b><em>348</em></div>`;
+    return diagram[id] ? `<div class="study-sketch topic-flow" aria-hidden="true">${diagram[id]}</div>` : '';
   }
 
   function renderProjects() {
@@ -65,7 +136,7 @@
         ? `<button type="button" data-open-study="${esc(project.id)}">See results ↓</button>` : '';
       return `<article class="project" id="project-${esc(project.id)}">
         <div class="project-top"><span class="project-category">${esc(project.category)}</span><span class="project-status">${esc(project.status)}</span></div>
-        <h3>${esc(project.title)}</h3><p>${esc(project.summary)}</p>
+        ${studySketch(project.id)}<h3>${esc(project.title)}</h3><p>${esc(project.summary)}</p>
         <div class="topic-tags">${project.tags.map(tag => `<span>${esc(tag)}</span>`).join('')}</div>
         <div class="project-footer">${link(project.repo,'Code')}${link(project.details,'Study details')}${evidence}</div>
       </article>`;
@@ -197,6 +268,7 @@
     $('#certifications').innerHTML = data.service.certifications.map(item => item.url ? link(item.url, item.label) : `<span>${esc(item.label)}</span>`).join('');
   }
 
+  document.addEventListener('DOMContentLoaded', setupWorkbench, {once:true});
   setupAppearance();
   setupComparison();
   setupNavigation();
@@ -209,5 +281,5 @@
 
   const aliases = {'#thesis':'#research', '#trajectory':'#about', '#project-semantic-shift':'#project-semantic'};
   const anchor = aliases[location.hash] || location.hash;
-  if (anchor) requestAnimationFrame(() => document.getElementById(anchor.slice(1))?.scrollIntoView());
+  if (anchor && anchor !== '#research-map') requestAnimationFrame(() => document.getElementById(anchor.slice(1))?.scrollIntoView());
 })();

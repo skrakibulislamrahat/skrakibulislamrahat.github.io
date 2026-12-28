@@ -55,7 +55,9 @@ The homepage compares two panels of the same APTOS photograph from Figure 2 of t
 
 Update `data/site-data.js` with verified publications, project information, and dated Scholar and Web of Science figures. Published papers, accepted articles, and preprints have separate categories. Record reviews in the service section.
 
-The homepage uses `css/portfolio.css` and `js/portfolio.js`. The colour theme follows the visitor's system until they select an appearance. Replay is optional and respects reduced motion.
+The homepage uses `css/portfolio.css` and `js/portfolio.js`. The research map, paired retinal magnifiers, and optional motion effects each have matching CSS and JavaScript files. The map opens in the first-screen workbench or below the research record as visitors scroll. The magnifiers sample the same relative position in each image, so they help visitors inspect the crop without claiming anatomical registration.
+
+The colour theme follows the visitor's system until they select an appearance. System reduced motion and the footer motion switch control animation. The retinal photographs and research results remain visible with motion off.
 
 Rebuild both CV formats from the academic data and `scripts/cv-template.html`:
 

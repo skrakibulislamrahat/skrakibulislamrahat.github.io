@@ -1,0 +1,138 @@
+.image-plate.paired-optics .image-window {
+  isolation: isolate;
+  cursor: zoom-in;
+  touch-action: pan-y pinch-zoom;
+}
+
+.paired-optics[data-inspecting] .image-window { cursor: crosshair; }
+.paired-optics:focus-visible { outline-offset: 3px; }
+
+.paired-optics .frame-loupe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: clamp(50px, 48%, 90px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #080b08;
+  box-shadow: 0 0 0 1px #19231a, 0 0 0 2px #f8ead9, 0 2px 9px 3px #080a09a6;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.paired-optics[data-inspecting] .frame-loupe { visibility: visible; opacity: 1; }
+.paired-optics .frame-loupe > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* A single optical sweep introduces the comparison. It never changes either photograph. */
+.paired-optics.is-acquiring .image-window::before,
+.paired-optics.is-acquiring .image-window::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.paired-optics.is-acquiring .image-window::before {
+  inset: 0;
+  background:
+    linear-gradient(#ece2b8, #ece2b8) left top / 13px 1px,
+    linear-gradient(#ece2b8, #ece2b8) left top / 1px 13px,
+    linear-gradient(#ece2b8, #ece2b8) right top / 13px 1px,
+    linear-gradient(#ece2b8, #ece2b8) right top / 1px 13px,
+    linear-gradient(#ece2b8, #ece2b8) left bottom / 13px 1px,
+    linear-gradient(#ece2b8, #ece2b8) left bottom / 1px 13px,
+    linear-gradient(#ece2b8, #ece2b8) right bottom / 13px 1px,
+    linear-gradient(#ece2b8, #ece2b8) right bottom / 1px 13px;
+  background-repeat: no-repeat;
+  animation: lens-settle 2.05s cubic-bezier(.25,.7,.3,1) both;
+}
+.paired-optics.is-acquiring .image-window::after {
+  top: 2%;
+  left: 3%;
+  right: 3%;
+  height: 15%;
+  background: linear-gradient(to bottom, transparent 12%, #e3ddb720 93%, #f8eacb9c 98%, transparent);
+  animation: lens-pass 1.75s .12s cubic-bezier(.3,.55,.5,1) both;
+}
+@keyframes lens-settle {
+  0%   { opacity: 0; transform: scale(.42); }
+  15%  { opacity: .85; }
+  68%  { opacity: .57; transform: scale(.97); }
+  100% { opacity: 0; transform: scale(.99); }
+}
+@keyframes lens-pass {
+  0%   { opacity: 0; transform: translateY(0); }
+  19%  { opacity: .68; }
+  83%  { opacity: .46; }
+  100% { opacity: 0; transform: translateY(520%); }
+}
+
+.figure-meta.with-optics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding-block: 3px;
+}
+.optics-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 12px;
+}
+.optics-actions .inspect-images {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 2px;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.inspect-images svg { width: 13px; height: 13px; flex: none; }
+.optics-actions .inspect-images:hover,
+.optics-actions .inspect-images[aria-pressed=true] { color: var(--accent); }
+.optics-actions .inspect-images[aria-pressed=true] { text-decoration: underline; text-underline-offset: 3px; }
+.optics-instructions {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.optics-use-hint {
+  width: 100%;
+  color: var(--muted);
+  font: 11px/1.45 var(--mono);
+}
+@media (pointer: coarse) {
+  .optics-actions .inspect-images,
+  .optics-actions #replay-crop { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paired-optics.is-acquiring .image-window::before,
+  .paired-optics.is-acquiring .image-window::after { animation: none; opacity: 0; }
+}
+html[data-motion=off] .paired-optics.is-acquiring .image-window::before,
+html[data-motion=off] .paired-optics.is-acquiring .image-window::after { animation: none; opacity: 0; }
