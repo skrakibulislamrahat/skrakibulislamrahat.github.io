@@ -3,7 +3,7 @@ window.SITE_DATA = {
   "profile": {
     "name": "SK Rakib Ul Islam Rahat",
     "brandName": "SK RAKIB UL ISLAM RAHAT",
-    "title": "PhD Student in Computer Science · Trustworthy AI Researcher",
+    "title": "PhD Student in Computer Science and Engineering",
     "affiliation": "Wright State University",
     "location": "Dayton, Ohio, USA",
     "email": "skrakibulislamrahat@gmail.com",
@@ -13,7 +13,8 @@ window.SITE_DATA = {
     "orcid": "https://orcid.org/0009-0005-0744-8398",
     "orcidId": "0009-0005-0744-8398",
     "headshot": "assets/headshot.png",
-    "advisor": "Dr. Cogan Shimizu"
+    "advisor": "Dr. Cogan Shimizu",
+    "webOfScience": "https://www.webofscience.com/wos/author/record/PSL-5503-2026"
   },
   "hero": {
     "pill": "PhD Computer Science · Trustworthy AI · Medical Imaging · Knowledge Engineering",
@@ -23,16 +24,19 @@ window.SITE_DATA = {
   },
   "stats": [
     {
-      "value": "100+",
-      "label": "Citations"
+      "value": "107",
+      "label": "Google Scholar citations",
+      "url": "https://scholar.google.com/citations?user=0X1eRi8AAAAJ"
     },
     {
-      "value": "14",
-      "label": "Published + accepted"
+      "value": "15",
+      "label": "Published papers",
+      "url": "#publications"
     },
     {
-      "value": "10",
-      "label": "Completed peer reviews"
+      "value": "24",
+      "label": "Web of Science reviews",
+      "url": "https://www.webofscience.com/wos/author/record/PSL-5503-2026"
     }
   ],
   "researchDirection": "Trustworthy AI at the intersection of medical imaging, reliability under dataset shift, calibration, semantic transport, knowledge engineering, and knowledge-guided/neurosymbolic reasoning.",
@@ -59,16 +63,16 @@ window.SITE_DATA = {
   },
   "featured": [
     {
-      "status": "Submitted",
-      "venue": "BSPC",
+      "status": "Preprint",
+      "venue": "SSRN",
       "title": "Reduced background sensitivity does not ensure external discrimination in fundus classifiers",
-      "description": "A 12-model study of background sensitivity and external discrimination across APTOS and a processed Messidor-2 archive."
+      "description": "Training on cropped retinal photographs reduced EfficientNet-B0’s response to background edits. Its mean external AUC on processed Messidor-2 fell from 0.6118 to 0.5722."
     },
     {
-      "status": "Accepted",
+      "status": "Published",
       "venue": "Discover Artificial Intelligence",
-      "title": "Calibration Failure and Limited-Label Recalibration of Retinal Image Classifiers Under Dataset Shift",
-      "description": "Accepted October 8, 2026. Evaluates source-to-target calibration transfer and limited-label recalibration from APTOS to Messidor-2."
+      "title": "Calibration failure and limited-label recalibration of retinal image classifiers under dataset shift",
+      "description": "A five-seed study of calibration transfer from APTOS to Messidor-2, with 25 to 200 target labels for recalibration."
     },
     {
       "status": "Research Project",
@@ -100,18 +104,41 @@ window.SITE_DATA = {
     }
   ],
   "publications": {
-    "Accepted Articles": [
+    "Journal Articles": [
       {
         "year": "2026",
-        "type": "Accepted",
-        "title": "Calibration Failure and Limited-Label Recalibration of Retinal Image Classifiers Under Dataset Shift",
-        "venue": "Discover Artificial Intelligence (Springer Nature)",
-        "acceptedDate": "October 8, 2026",
-        "doi": "10.1007/s44163-026-02520-5",
-        "description": "Accepted October 8, 2026; in production. Publication link will be added when available."
-      }
-    ],
-    "Journal Articles": [
+        "type": "Journal",
+        "title": "Calibration failure and limited-label recalibration of retinal image classifiers under dataset shift",
+        "venue": "Discover Artificial Intelligence, 6, article 1549",
+        "publishedDate": "October 21, 2026",
+        "links": [
+          {
+            "label": "DOI",
+            "url": "https://doi.org/10.1007/s44163-026-02520-5"
+          },
+          {
+            "label": "Publisher",
+            "url": "https://link.springer.com/article/10.1007/s44163-026-02520-5"
+          }
+        ]
+      },
+      {
+        "year": "2026",
+        "type": "Journal",
+        "title": "Cross-Dataset Reliability of Chest Radiograph Models: A Provenance-Aware Evaluation of Performance and Thresholds",
+        "venue": "Cureus, 18(11), e119832",
+        "publishedDate": "November 17, 2026",
+        "links": [
+          {
+            "label": "DOI",
+            "url": "https://doi.org/10.7759/cureus.119832"
+          },
+          {
+            "label": "PubMed",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/43208756/"
+          }
+        ]
+      },
       {
         "year": "2026",
         "type": "Journal",
@@ -322,37 +349,50 @@ window.SITE_DATA = {
         ]
       }
     ],
-    "Manuscripts": [
+    "Accepted Articles": [
       {
         "year": "2026",
-        "type": "Submitted",
-        "title": "Reduced background sensitivity does not ensure external discrimination in fundus classifiers",
-        "venue": "Biomedical Signal Processing and Control",
-        "description": "Submitted September 2026."
-      },
-      {
-        "year": "2026",
-        "type": "Initially Accepted / In Editing",
+        "type": "Accepted",
         "title": "Evaluation of lightweight AI models for early diabetic retinopathy detection in resource-constrained screening settings",
         "venue": "International Journal of Electrical and Computer Engineering (IJECE)",
-        "description": "Initially accepted September 27, 2026; currently in editing. Full acceptance/publication remains pending completion of the journal's final requirements and payment evidence."
+        "description": "Accepted for publication.",
+        "links": [
+          {
+            "label": "Research materials",
+            "url": "https://github.com/skrakibulislamrahat/Lightweight_DR_Detection_Models"
+          }
+        ]
+      }
+    ],
+    "Preprints": [
+      {
+        "year": "2026",
+        "type": "Preprint",
+        "title": "Reduced background sensitivity does not ensure external discrimination in fundus classifiers",
+        "venue": "SSRN, 7674497",
+        "links": [
+          {
+            "label": "SSRN",
+            "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7674497"
+          }
+        ]
       }
     ]
   },
   "education": [
     {
-      "title": "PhD, Computer Science",
+      "title": "PhD, Computer Science and Engineering",
       "meta": "Wright State University · 2026–Present",
       "description": "Research focus: trustworthy AI, medical imaging, reliable machine learning, knowledge engineering, dataset shift, calibration, shortcut learning, and knowledge-guided/neurosymbolic methods."
     },
     {
       "title": "MBA, Management Information Systems",
-      "meta": "International American University · 2024–2026",
+      "meta": "International American University · January 2026",
       "description": "Focus: database systems, business analytics, and data-driven decision-making."
     },
     {
-      "title": "MSc, Global Business and Administration",
-      "meta": "Kyungsung University · 2022–2023",
+      "title": "MSc, Global Business Administration",
+      "meta": "Kyungsung University · February 2024",
       "description": "Thesis: Integrating Artificial Intelligence in Business and Healthcare Decision Systems."
     },
     {
@@ -373,14 +413,14 @@ window.SITE_DATA = {
       "description": "Developed medical-imaging studies on dataset shift, calibration, shortcut learning, and reproducible external evaluation."
     },
     {
-      "title": "AI & Data Intern",
-      "meta": "Taskimpetus · 2024–2026",
-      "description": "Supported analytics and automation using Python and SQL, exploratory analysis, and reproducible data workflows."
+      "title": "Data Analyst",
+      "meta": "Taskimpetus Inc. · March 2025–January 2026",
+      "description": "Cleaned data, performed statistical and predictive analyses, and prepared dashboards and documentation."
     },
     {
       "title": "Teaching Assistant",
       "meta": "Kyungsung University · 2022–2023",
-      "description": "Mentored students on preprocessing, evaluation, and reproducible ML workflows; contributed to co-authored research."
+      "description": "Supported teaching in Big Data Analytics and Research Writing."
     },
     {
       "title": "Junior Software Engineer",
@@ -390,17 +430,24 @@ window.SITE_DATA = {
   ],
   "service": {
     "reviews": {
-      "title": "Completed peer reviews",
-      "total": 10,
-      "count": "10 completed reviews · 5 journals",
-      "note": "Includes completed review rounds. Updated September 17, 2026.",
+      "title": "Verified peer reviews",
+      "total": 24,
+      "journalCount": 10,
+      "count": "24 verified peer reviews across 10 journals",
+      "note": "Web of Science researcher profile, checked December 28, 2026.",
       "items": [
-        "IAES International Journal of Robotics and Automation (IJRA)",
-        "International Journal of Electrical and Computer Engineering (IJECE)",
-        "International Journal of Power Electronics and Drive Systems (IJPEDS)",
-        "Computer Methods in Biomechanics and Biomedical Engineering",
-        "Information Fusion"
-      ]
+        "IAES International Journal of Robotics and Automation (IJRA) · 6",
+        "Cureus · 4",
+        "International Journal of Power Electronics and Drive Systems (IJPEDS) · 3",
+        "Journal of Medical Internet Research · 3",
+        "International Journal of Electrical and Computer Engineering (IJECE) · 2",
+        "JMIR Diabetes · 2",
+        "Computer Methods in Biomechanics and Biomedical Engineering · 1",
+        "Information Fusion · 1",
+        "JMIR Bioinformatics and Biotechnology · 1",
+        "Journal of Imaging Informatics in Medicine · 1"
+      ],
+      "url": "https://www.webofscience.com/wos/author/record/PSL-5503-2026"
     },
     "certifications": [
       {
@@ -421,23 +468,23 @@ window.SITE_DATA = {
       }
     ]
   },
-  "updated": "October 15, 2026",
+  "updated": "December 28, 2026",
   "projects": [
     {
       "id": "artifacts",
       "number": "01",
       "category": "Medical imaging / shortcut learning",
-      "title": "When cleaner inputs do not mean better predictions.",
+      "title": "Does cropping the border help on a new dataset?",
       "cvTitle": "Background sensitivity and external discrimination in fundus classifiers",
-      "summary": "Twelve models. Two architectures. One fixed APTOS split. A study separating background sensitivity from external discrimination on a processed Messidor-2 archive.",
-      "status": "Submitted · BSPC",
+      "summary": "I trained ResNet-18 and EfficientNet-B0 on original and cropped APTOS images, then tested them on 1,744 processed Messidor-2 photographs.",
+      "status": "Preprint · SSRN",
       "tags": [
         "ResNet-18",
         "EfficientNet-B0",
         "External validation"
       ],
       "repo": "https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts",
-      "details": "https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts/blob/main/REPRODUCIBILITY.md"
+      "details": "https://github.com/skrakibulislamrahat/Exposing_Dataset_Artifacts/blob/main/report/CS7830_Report.pdf"
     },
     {
       "id": "semantic",
@@ -462,14 +509,14 @@ window.SITE_DATA = {
       "title": "Confidence needs an external check.",
       "cvTitle": "Calibration-aware diabetic-retinopathy reliability",
       "summary": "Traceable experiments on calibration transfer from APTOS to Messidor-2, preserving split definitions, predictions, metrics, and audit artifacts.",
-      "status": "Research project",
+      "status": "Published · Discover Artificial Intelligence",
       "tags": [
         "Temperature scaling",
         "Dataset shift",
         "Reproducibility"
       ],
       "repo": "https://github.com/skrakibulislamrahat/calibration-aware-dr-reliability",
-      "details": "https://github.com/skrakibulislamrahat/calibration-aware-dr-reliability/blob/main/ARTIFACT_INDEX.md"
+      "details": "https://doi.org/10.1007/s44163-026-02520-5"
     },
     {
       "id": "lightweight",
@@ -478,7 +525,7 @@ window.SITE_DATA = {
       "title": "Smaller models. The same scrutiny.",
       "cvTitle": "Lightweight diabetic-retinopathy screening models",
       "summary": "Five-fold comparison of EfficientNet-B0, MobileNetV2, and SqueezeNet using out-of-fold predictions and paired statistical tests.",
-      "status": "Initially accepted · In Editing · IJECE",
+      "status": "Accepted · IJECE",
       "tags": [
         "Five-fold evaluation",
         "Compact CNNs",
@@ -491,18 +538,17 @@ window.SITE_DATA = {
       "id": "microbiology-analytics",
       "number": "05",
       "category": "Chest X-ray / provenance-aware analytics",
-      "title": "When the label travels, does the meaning?",
-      "cvTitle": "Provenance-aware analytics across chest radiograph tasks",
-      "summary": "Compares discrimination, calibration, high-confidence errors, and source-threshold flag volume across Kaggle/Kermany pneumonia, RSNA lung opacity, and CheXpert report-derived tasks. The study treats microbiology as a future workflow boundary; it does not claim pathogen prediction.",
-      "status": "Research project",
+      "title": "How many images would the same threshold flag?",
+      "cvTitle": "Threshold transfer in chest radiographs",
+      "summary": "On CheXpert lung-opacity images, a threshold learned on Kaggle flagged 960 per 1,000 images. A threshold learned on RSNA flagged 348. These are model outputs on a benchmark.",
+      "status": "Published · Cureus",
       "tags": [
-        "Medical imaging",
-        "Machine learning",
-        "Knowledge engineering",
-        "Microbiology workflow"
+        "Chest radiography",
+        "Threshold transfer",
+        "External validation"
       ],
       "repo": "https://github.com/skrakibulislamrahat/chest-xray-microbiology-analytics",
-      "details": "https://github.com/skrakibulislamrahat/chest-xray-microbiology-analytics"
+      "details": "https://doi.org/10.7759/cureus.119832"
     }
   ],
   "skills": [
@@ -526,5 +572,11 @@ window.SITE_DATA = {
       "Current doctoral interests",
       "Knowledge engineering, semantic representations, knowledge graphs, neurosymbolic AI"
     ]
-  ]
+  ],
+  "scholarMetrics": {
+    "citations": 107,
+    "hIndex": 5,
+    "i10Index": 5,
+    "asOf": "December 28, 2026"
+  }
 };

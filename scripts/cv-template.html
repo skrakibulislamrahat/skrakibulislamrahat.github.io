@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Academic CV of $name, a PhD student studying medical image classifiers under dataset shift at Wright State University.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://skrakibulislamrahat.github.io/resume.html">
+  <link rel="icon" href="assets/rahat-icon.png" type="image/png">
+  <title>Academic CV | $name</title>
+  <script>
+    try {
+      const appearance = localStorage.getItem('rahat-appearance');
+      if (appearance === 'light' || appearance === 'dark') {
+        document.documentElement.dataset.appearance = appearance;
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {color-scheme:light dark;--bg:#eef1ed;--paper:#fffefa;--ink:#1c2926;--muted:#4d5e58;--accent:#246653;--line:#c8d4cd}
+    @media (prefers-color-scheme:dark){:root:not([data-appearance=light]){--bg:#0e1513;--paper:#14211e;--ink:#eff4ec;--muted:#b0c3b9;--accent:#add8bd;--line:#395449}}
+    :root[data-appearance=dark]{--bg:#0e1513;--paper:#14211e;--ink:#eff4ec;--muted:#b0c3b9;--accent:#add8bd;--line:#395449}
+    *{box-sizing:border-box} body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    nav,main{width:min(850px,100%);margin-inline:auto}
+    nav{display:flex;align-items:center;gap:1.15rem;padding:1.15rem 1.25rem}
+    nav a:first-child{margin-right:auto}
+    a,button{color:var(--accent);text-underline-offset:.18em}
+    a{overflow-wrap:anywhere}
+    a:hover,button:hover{text-decoration:underline;text-decoration-thickness:2px}
+    :focus-visible{outline:3px solid currentColor;outline-offset:4px}
+    button{border:0;background:none;font:inherit;cursor:pointer}
+    .sheet{background:var(--paper);border:1px solid var(--line);margin:0 0 1.3rem;padding:clamp(1.4rem,5.8vw,3.8rem);display:flex;flex-direction:column}
+    .kicker,.subhead,footer{font-size:.78em;letter-spacing:.035em;color:var(--muted)}
+    .subhead,footer{display:flex;justify-content:space-between;gap:1rem}
+    .subhead{border-bottom:1px solid var(--line);padding-bottom:1rem}
+    footer{border-top:1px solid var(--line);padding-top:.85rem;margin-top:1.8rem}
+    .kicker{color:var(--accent);font-weight:650}
+    h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.12}
+    h1{font-size:clamp(2rem,5.4vw,3.55rem);margin:.35rem 0 .5rem;letter-spacing:-.045em}
+    h2{font-size:1.7rem;letter-spacing:-.025em;margin:1.65rem 0 .65rem}
+    h3,p{margin:0} h3{font-size:1rem;line-height:1.35}
+    .role{font-size:1.05em} .contact{margin:.4rem 0 .45rem}
+    .links{display:flex;flex-wrap:wrap;gap:.25rem .95rem}
+    .contact,.links,.details,.venue{font-size:.9em}
+    .details,.venue{color:var(--muted)}
+    .item{margin:.68rem 0;break-inside:avoid}
+    .inline-title{font-weight:650}
+    .publication-list{padding-left:1.55rem;margin:0}
+    .publication-list li{padding-left:.23rem;margin:.8rem 0;break-inside:avoid}
+    .publication-list li::marker{color:var(--muted);font-variant-numeric:tabular-nums}
+    .publication-list a,.paper-title{color:var(--ink);font-weight:600;text-decoration:none}
+    .publication-list a:hover,.paper-title:hover{text-decoration:underline}
+    .publication-list a.doi{color:var(--accent);font-weight:400}.venue{display:block;margin-top:.14rem}
+    .profile-strip{margin:.65rem 0 0;color:var(--muted);font-size:.9em}
+    section{min-width:0}
+    @media(max-width:500px){.sheet{border-inline:0}.subhead{flex-wrap:wrap}nav{font-size:.91rem}.publication-list{padding-left:1.25rem}}
+    @page{size:Letter;margin:0}
+    @media print{
+      :root, :root[data-appearance], :root:not([data-appearance=light]){color-scheme:light;--bg:white;--paper:white;--ink:#182a23;--muted:#43574e;--accent:#23624d;--line:#b8c6bd}
+      *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      body{background:white;font:10.15pt/1.32 Arial,sans-serif}
+      nav{display:none}main{width:auto;margin:0}
+      .sheet{width:8.5in;min-height:10.97in;margin:0;padding:.63in .72in .42in;border:none;break-after:page}
+      .sheet:last-child{break-after:auto}h1{font-size:32pt;margin:4pt 0 5pt}h2{font-size:16.5pt;margin:13pt 0 5pt}h3{font-size:10.4pt}
+      .contact,.links,.details,.venue,.profile-strip{font-size:9.35pt}
+      .links,.contact{margin:3pt 0}.item{margin:4.8pt 0}.subhead{padding-bottom:8pt}
+      .publication-list{padding-left:17pt}.publication-list li{margin:9.4pt 0}
+      .venue{margin-top:1.6pt}a{text-decoration:none}
+      footer{font-size:8pt;margin-top:auto;padding-top:6pt}
+      section:last-of-type{padding-bottom:12pt}
+    }
+  </style>
+</head>
+<body>
+  <nav aria-label="CV actions">
+    <a href="index.html">← Portfolio</a>
+    <a href="assets/Rahat_Academic_CV.pdf" download>Download PDF</a>
+    <button type="button" onclick="window.print()">Print CV</button>
+  </nav>
+  <main>
+    <article class="sheet">
+      <header>
+        <p class="kicker">Academic curriculum vitae</p>
+        <h1>$name</h1>
+        <p class="role">$role</p>
+        <p class="details">Doctoral advisor · $advisor, KASTLE Lab</p>
+        <p class="contact">$contact</p>
+        <div class="links">$profiles</div>
+      </header>
+      <section aria-labelledby="focus">
+        <h2 id="focus">Research</h2>
+        <p>I study what happens to medical image classifiers when they move between datasets. I examine their confidence, the mistakes they make, and how often a decision threshold flags an image for review.</p>
+        <div class="item"><h3>Retinal model calibration</h3><p>Led a five-seed APTOS-to-Messidor-2 evaluation. Compared four recalibration methods using 25 to 200 labeled target images. <a href="https://github.com/skrakibulislamrahat/calibration-aware-dr-reliability">Code and experiments</a></p></div>
+        <div class="item"><h3>Threshold transfer in chest radiographs</h3><p>Measured how a fixed decision threshold behaved across Kermany, RSNA and CheXpert, and examined what a positive label meant in each dataset. <a href="https://github.com/skrakibulislamrahat/chest-xray-microbiology-analytics">Reproducibility materials</a></p></div>
+        <div class="item"><h3>Retinal knowledge engineering</h3><p>Represented image-level lesion assessments in an OWL ontology for IDRiD images and segmentation annotations, distinguishing present, absent and unknown findings. <a href="https://github.com/skrakibulislamrahat/retinal-knowledge-engineering">Ontology</a></p></div>
+      </section>
+      <section aria-labelledby="education">
+        <h2 id="education">Education</h2>
+        $education
+      </section>
+      <section aria-labelledby="experience">
+        <h2 id="experience">Research, teaching and professional experience</h2>
+        $experience
+      </section>
+      <footer><time datetime="$date_iso">$updated</time><span>Academic CV</span></footer>
+    </article>
+    <article class="sheet">
+      <header class="subhead"><span>$name</span><span>Publications</span></header>
+      <section aria-labelledby="journals">
+        <h2 id="journals">Journal articles</h2>
+        <p class="profile-strip">$metrics</p>
+        <ol class="publication-list">
+$journals
+        </ol>
+      </section>
+      <footer><time datetime="$date_iso">$updated</time><span>Academic CV</span></footer>
+    </article>
+    <article class="sheet">
+      <header class="subhead"><span>$name</span><span>Research and service</span></header>
+      <section aria-labelledby="conferences">
+        <h2 id="conferences">Conference papers</h2>
+        <ol class="publication-list">
+$conferences
+        </ol>
+      </section>
+      $accepted
+      $preprint
+      $manuscripts
+      <section aria-labelledby="methods">
+        <h2 id="methods">Methods and tools</h2>
+        <p>External validation, calibration, bootstrap confidence intervals, threshold analysis and risk–coverage curves. Python, PyTorch, scikit-learn, TensorFlow, SQL, Jupyter, OWL and GitHub.</p>
+      </section>
+      <section aria-labelledby="service">
+        <h2 id="service">Academic service</h2>
+        <p>$reviews</p>
+        <p class="details">$review_journals</p>
+      </section>
+      <section aria-labelledby="training">
+        <h2 id="training">Selected training</h2>
+        <p>$training</p>
+      </section>
+      <footer><time datetime="$date_iso">$updated</time><span>Academic CV</span></footer>
+    </article>
+  </main>
+</body>
+</html>
+
