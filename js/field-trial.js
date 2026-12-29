@@ -5,15 +5,16 @@
   const data = window.FIELD_TRIAL_DATA;
   if (!app || !data) return;
 
-  const eye = data.cases['no-dr'];
+  const brushHost = document.createElement('div');
+  brushHost.id = 'border-brush';
+  let brushControl;
   const chapters = ['One eye', 'More eyes', 'New photos'];
   const cohort = document.createElement('div');
   cohort.id = 'trial-cohort';
-  const initial = () => ({ chapter: 0, triedRing: false, viewingOriginal: true, triedNoise: false, triedNew: false });
+  const initial = () => ({ chapter: 0, triggeredWarning: false, triedNoise: false, triedNew: false });
   let state = initial();
 
   const source = (url, text) => '<a href="' + url + '">' + text + ' ↗</a>';
-  const localPhoto = name => '../' + eye.images[name].replace(/^\/?/, '');
   const percent = score => (score * 100).toFixed(score < .001 ? 3 : 1) + '%';
 
   function control(text, action, classes = 'ft-primary') {
@@ -25,37 +26,41 @@
         (index === state.chapter ? ' aria-current="step"' : '') + '><span class="ft-step-no">0' +
         (index + 1) + '</span><span class="ft-step-name">' + text + '</span></button>').join('') + '</nav>';
   }
-  function ringDetails() {
-    return '<details class="ft-research-detail"><summary>See the recorded scores</summary><p>EfficientNet-B0 gave the original photo a diabetic retinopathy score of <strong>' +
-      percent(eye.scores.raw.original) + '</strong>. With the ring, its score rose to <strong>' + percent(eye.scores.raw.ring) +
-      '</strong>. Both stayed below the 50% warning cutoff used here.</p><p>This model learned from the original frames. The scores are averages of three training runs on the strongest ring edit. ' +
-      source(data.sources.report, 'Photo in Figure 2') + ' · ' + source(data.sources.predictions, 'Prediction files') + '</p></details>';
-  }
-  function photo() {
-    const look = state.viewingOriginal ? 'original' : 'ring';
-    const caption = state.viewingOriginal ? 'Original photo' : 'Bright ring added';
-    const alt = state.viewingOriginal
-      ? 'Original retinal photograph of an eye graded as showing no damage from diabetes.'
-      : 'Same retinal photograph with a bright ring added outside the eye tissue.';
-    return '<figure class="ft-console ft-photo-console"><div class="ft-stage"><div class="ft-bed">' +
-      '<img class="ft-after" src="' + localPhoto(look) + '" width="693" height="692" alt="' + alt + '">' +
-      '</div></div><figcaption class="ft-console-foot ft-photo-status"><span>' + caption +
-      (state.triedRing ? '' : '<small>The orange part is the back of the eye. Watch the dark corners.</small>') + '</span>' +
-      (state.triedRing ? control(state.viewingOriginal ? 'Show the ring again' : 'See original', 'flip-photo', 'ft-photo-flip') : '') +
-      '</figcaption></figure>';
+  function updateBrush(snapshot) {
+    const output = app.querySelector('.ft-brush-readout');
+    if (!snapshot?.ready || !output) return;
+    const score = window.BRUSH_TRIAL?.probabilities[snapshot.zoneMask];
+    if (!Number.isFinite(score)) return;
+    const warning = score >= .5;
+    const verdict = warning ? 'False alarm' : 'No warning';
+    const label = output.querySelector('#brush-verdict');
+    if (label.textContent !== verdict) label.textContent = verdict;
+    output.dataset.warning = String(warning);
+    output.querySelector('#brush-score').textContent = percent(score);
+    output.querySelector('.ft-score-fill').style.width = (100 * score) + '%';
+    if (warning) state.triggeredWarning = true;
+    const discovery = app.querySelector('#brush-discovery');
+    discovery.hidden = !state.triggeredWarning;
+    if (state.triggeredWarning) {
+      const message = warning
+        ? 'You triggered a false alarm by changing the border. Try erasing some speckles.'
+        : 'You cleared the warning. Through both verdicts, the eye tissue stayed exactly the same.';
+      if (discovery.textContent !== message) discovery.textContent = message;
+    }
   }
   function oneEye() {
-    const answer = state.triedRing
-      ? '<div class="ft-story-result ft-verdict" tabindex="-1" role="region" aria-label="What happened"><h2>Still no warning.</h2>' +
-        '<p>The new border made the computer a little more suspicious of the very same eye.</p></div>'
-      : '';
-    return '<section class="ft-scene ft-case ft-easy" aria-labelledby="ft-heading"><div class="ft-copy">' +
-      '<p class="ft-kicker">Outside the Retina</p><h1 id="ft-heading" class="ft-title" tabindex="-1">Can a border <i>fool AI?</i></h1>' +
-      '<p class="ft-deck">This eye shows no damage from diabetes. The computer gave no warning. What happens if you add a ring around the eye?</p>' +
-      answer + '<div class="ft-actions">' + (state.triedRing
-        ? control('Try more photos →', 'more')
-        : control('Change the border', 'ring')) + '</div>' +
-      (state.triedRing ? ringDetails() : '') + '</div>' + photo() + '</section>';
+    return '<section class="ft-scene ft-case ft-easy ft-brush-scene" aria-labelledby="ft-heading"><div class="ft-copy">' +
+      '<p class="ft-kicker">Outside the Retina</p><h1 id="ft-heading" class="ft-title" tabindex="-1">Can you <i>fool the AI?</i></h1>' +
+      '<p class="ft-deck">This eye was graded free of diabetic eye disease. Drag across its dark corners to add speckles. Can you make the AI raise a false alarm?</p>' +
+      '<div class="ft-actions"><button id="brush-next" type="button" class="ft-secondary" data-action="more">Try more photos →</button></div>' +
+      '<details class="ft-research-detail"><summary>How the scores work</summary><p>Each stroke changes one or more of ten border patches. ' +
+      'I ran all 1,024 patterns through three trained versions of EfficientNet-B0. The meter shows their average disease score for the exact picture on screen. At 50%, the AI raises a warning. The retinal tissue stays the same.</p><p>' +
+      source(data.sources.report, 'Read the study') + ' · ' +
+      source('https://github.com/skrakibulislamrahat/skrakibulislamrahat.github.io/blob/main/scripts/score_brush_patterns.py', 'Reproduce the brush scores') + '</p></details></div>' +
+      '<div class="ft-brush-game"><div class="ft-brush-readout"><div class="ft-brush-verdict"><span>AI verdict</span><strong id="brush-verdict" role="status">Loading…</strong></div>' +
+      '<div class="ft-brush-meter"><div class="ft-brush-numbers"><span>Disease score</span><strong id="brush-score">—</strong></div>' +
+      '<div class="ft-score-track" aria-hidden="true"><i class="ft-score-fill"></i></div><small>Warning at 50%</small></div></div>' +
+      '<div data-brush-slot></div><p id="brush-discovery" hidden></p></div></section>';
   }
   function moreEyes() {
     return '<section class="ft-scene ft-cohort ft-easy" aria-labelledby="ft-heading"><div class="ft-chapter-head">' +
@@ -106,6 +111,12 @@
   function render(focus) {
     const chaptersToRender = [oneEye, moreEyes, newPhotos];
     app.innerHTML = '<div class="ft-shell">' + progress() + chaptersToRender[state.chapter]() + '</div>';
+    const brushSlot = app.querySelector('[data-brush-slot]');
+    if (brushSlot) {
+      brushSlot.replaceWith(brushHost);
+      if (!brushControl) brushControl = window.mountBorderBrush(brushHost, {onChange: updateBrush});
+      updateBrush(brushControl.getState());
+    }
     const slot = app.querySelector('[data-cohort-slot]');
     if (slot) {
       slot.replaceWith(cohort);
@@ -126,21 +137,12 @@
   });
   app.addEventListener('click', event => {
     const trigger = event.target.closest('button');
-    if (!trigger || trigger.closest('#trial-cohort')) return;
+    if (!trigger || trigger.closest('#trial-cohort, #border-brush')) return;
     if (trigger.dataset.chapter !== undefined) {
       openChapter(Number(trigger.dataset.chapter));
       return;
     }
     switch (trigger.dataset.action) {
-      case 'ring':
-        state.triedRing = true;
-        state.viewingOriginal = false;
-        render('.ft-story-result');
-        break;
-      case 'flip-photo':
-        state.viewingOriginal = !state.viewingOriginal;
-        render('[data-action="flip-photo"]');
-        break;
       case 'one':
         openChapter(0);
         break;
@@ -156,6 +158,7 @@
         break;
       case 'restart':
         state = initial();
+        brushControl?.reset();
         document.dispatchEvent(new Event('trial:restart'));
         openChapter(0);
         break;
