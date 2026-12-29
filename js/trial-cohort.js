@@ -3,9 +3,15 @@
   'use strict';
   const settings = { original: 'Original', gray: 'Gray fill', noise: 'Noise', ring: 'Ring' };
   const defaults = () => ({ training: 'raw', edit: 'original', cutoff: 50, selected: 0, picked: false });
+  const firstLook = () => ({ training: 'raw', noise: false, discovered: false });
   let state = defaults();
+  let story = firstLook();
   let refresh;
-  document.addEventListener('trial:restart', () => { state = defaults(); refresh?.(); });
+  document.addEventListener('trial:restart', () => {
+    state = defaults();
+    story = firstLook();
+    refresh?.();
+  });
   const svgNS = 'http://www.w3.org/2000/svg';
   const radius = 2.3;
   const small = 'M-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0';
@@ -40,6 +46,25 @@
     const indexOf = new Map(dataset.columns.map((name, index) => [name, index]));
     const source = window.FIELD_TRIAL_DATA.sources.predictions;
     host.innerHTML = `
+      <section class="tc-story" aria-label="False alarms on photos graded free of diabetic eye disease">
+        <div class="tc-story-copy">
+          <p class="tc-intro">These <strong>${sameCase[0].length} photos</strong> were all graded as showing no diabetic eye disease.</p>
+          <p class="tc-story-result" role="status" aria-live="polite" aria-atomic="true">
+            <span class="tc-story-total"></span> <span class="tc-story-unit"></span>
+            <span class="tc-story-reading"></span>
+          </p>
+          <div class="tc-story-actions">
+            <button type="button" class="tc-noise">Add speckles to the borders</button>
+            <button type="button" class="tc-other-model" hidden></button>
+          </div>
+        </div>
+        <div class="tc-dot-panel">
+          <div class="tc-dot-title"></div>
+          <svg class="tc-story-dots" aria-hidden="true" focusable="false"></svg>
+          <p class="tc-dot-key"><i aria-hidden="true"></i> Each orange dot is a photo the computer flagged by mistake.</p>
+        </div>
+      </section>
+      <details class="tc-deeper"><summary>Explore all ${rows.length} photos</summary>
       <div class="tc-bench">
         <div class="tc-controls">
           <fieldset><legend>Change the background</legend>
@@ -71,7 +96,7 @@
           <p class="tc-readout" aria-live="polite" aria-atomic="true"></p>
         </div>
       </div>
-      <details class="tc-method"><summary>How this field is calculated</summary><p>Each mark is one held-out APTOS photograph. Its position stays fixed. The score is EfficientNet-B0’s mean predicted probability of diabetic retinopathy across three training runs. Each background edit uses the strongest setting in the study. This activity applies your chosen cutoff to the stored scores. <a href="${source}">Recorded predictions ↗</a></p></details>`;
+      <details class="tc-method"><summary>How this field is calculated</summary><p>Each mark is one held-out APTOS photograph. Its position stays fixed. The score is EfficientNet-B0’s mean predicted probability of diabetic retinopathy across three training runs. The guided example flags a photo at a score of 50% or higher. Each background edit uses the strongest setting in the study. This activity applies your chosen cutoff to the stored scores. <a href="${source}">Recorded predictions ↗</a></p></details></details>`;
     const find = selector => host.querySelector(selector);
     const training = find('.tc-training select');
     const cutoff = find('#tc-cutoff');
@@ -85,6 +110,45 @@
     let selectedIndicator;
     let originalColumn, editedColumn;
     const titleCase = name => name[0].toUpperCase() + name.slice(1);
+    const dots = find('.tc-story-dots');
+    const storyColumns = 31;
+    dots.setAttribute('viewBox', '0 0 ' + storyColumns * 10 + ' ' + Math.ceil(sameCase[0].length / storyColumns) * 10);
+    const storyMarks = sameCase[0].map((_, position) => {
+      const dot = makeSvg('circle', {
+        cx: (position % storyColumns) * 10 + 5,
+        cy: Math.floor(position / storyColumns) * 10 + 5,
+        r: 2
+      });
+      dots.append(dot);
+      return dot;
+    });
+    function showStory() {
+      const before = indexOf.get(story.training + 'Original');
+      const after = indexOf.get(story.training + (story.noise ? 'Noise' : 'Original'));
+      let beforeCount = 0, afterCount = 0;
+      sameCase[0].forEach((id, index) => {
+        if (rows[id][before] >= 0.5) beforeCount++;
+        const alarm = rows[id][after] >= 0.5;
+        if (alarm) afterCount++;
+        storyMarks[index].classList.toggle('is-alarm', alarm);
+        storyMarks[index].setAttribute('r', alarm ? '3.55' : '1.85');
+      });
+      find('.tc-story-total').textContent = afterCount;
+      find('.tc-story-unit').textContent = afterCount === 1 ? 'false alarm' : 'false alarms';
+      find('.tc-story-reading').textContent = story.noise
+        ? 'Without speckles, the computer flagged ' + beforeCount + (beforeCount === 1 ? ' photo.' : ' photos.') + ' With speckles, it flagged ' + afterCount + '.'
+        : 'The computer flagged ' + afterCount + ' of the original photos as potentially showing disease.';
+      find('.tc-dot-title').textContent = story.noise ? 'Speckled borders' : 'Original borders';
+      find('.tc-noise').textContent = story.noise ? 'Remove the speckles' : 'Add speckles to the borders';
+      const otherModel = find('.tc-other-model');
+      otherModel.hidden = !story.discovered;
+      otherModel.textContent = story.training === 'raw' ? 'Try training on cropped photos' : 'Return to the first model';
+      if (story.training === 'clean') {
+        find('.tc-story-reading').textContent += ' This model learned from cropped photos.';
+      }
+      state = { ...defaults(), training: story.training, edit: story.noise ? 'noise' : 'original' };
+      render(true);
+    }
     function inspect(number, fromVisitor = true) {
       state.selected = number;
       if (fromVisitor) state.picked = true;
@@ -121,7 +185,7 @@
       side.append(heading, field);
       groups.append(side);
     });
-    function render() {
+    function render(simple = false) {
       originalColumn = indexOf.get(state.training + 'Original');
       editedColumn = indexOf.get(state.training + titleCase(state.edit));
       const threshold = state.cutoff / 100;
@@ -157,14 +221,30 @@
         (applied ? '<span>Before the edit, ' + originalFalseAlarms + ' false alarms · ' + originalMissed + ' missed.</span>' : '');
       find('.tc-next').disabled = !changed.length;
       inspect(!state.picked && changed.length ? changed[0] : state.selected, false);
-      document.dispatchEvent(new CustomEvent('trial:cohortchange', {detail:{edit:state.edit,training:state.training,cutoff:state.cutoff,gained,lost,total:rows.length,falseAlarms,missed,applied}}));
+      document.dispatchEvent(new CustomEvent('trial:cohortchange', {detail:{
+        edit:state.edit, training:state.training, cutoff:state.cutoff, gained, lost, total:rows.length, falseAlarms, missed, applied,
+        simple, discovered:story.discovered, healthyCount:sameCase[0].length, healthyBefore:originalFalseAlarms, healthyFlagged:falseAlarms
+      }}));
     }
     editButtons.forEach(button => button.addEventListener('click', () => { state.edit=button.dataset.edit; render(); }));
     training.addEventListener('change', () => { state.training=training.value; render(); });
     cutoff.addEventListener('input', () => { state.cutoff=Number(cutoff.value); render(); });
     photo.addEventListener('input', () => inspect(Number(photo.value)-1));
     find('.tc-next').addEventListener('click', () => { if(changed.length) inspect(changed[(changed.indexOf(state.selected)+1)%changed.length]); });
-    refresh = render;
-    render();
+    find('.tc-noise').addEventListener('click', () => {
+      story.noise = !story.noise;
+      story.discovered = true;
+      showStory();
+    });
+    find('.tc-other-model').addEventListener('click', () => {
+      story.training = story.training === 'raw' ? 'clean' : 'raw';
+      showStory();
+    });
+    refresh = () => {
+      find('.tc-deeper').open = false;
+      find('.tc-method').open = false;
+      showStory();
+    };
+    refresh();
   };
 })();
